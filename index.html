@@ -1,0 +1,1445 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tally CFA</title>
+<meta name="theme-color" content="#0F1518">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tally">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root{
+    --ledger:#0F1518;      /* page */
+    --paper:#1A2327;       /* card */
+    --surf:#212C31;        /* inner surface */
+    --ink:#E6EDE7;         /* text, also primary button fill */
+    --ink2:#8CA096;        /* muted */
+    --soft:#2B383D;        /* border */
+    --rule:#3C4F54;        /* stronger border */
+    --red:#D9705F; --brass:#CBA43A; --green:#63B48C;
+    --display: Georgia,"Times New Roman",serif;
+    --body: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono: ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--ledger);color:var(--ink);font-family:var(--body);
+       font-size:16px;line-height:1.5;padding-bottom:82px}
+  .wrap{max-width:760px;margin:0 auto;padding:14px 13px 8px}
+  h1{font-family:var(--display);font-weight:700;font-size:29px;margin:0;line-height:1}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+           color:var(--brass);margin:0 0 8px}
+  .sheet{position:relative;background:var(--paper);border:1px solid var(--soft);
+         padding:14px 14px 16px;margin-bottom:12px}
+  .sheet::before,.sheet::after{content:"";position:absolute;top:0;bottom:0;width:1px;
+         background:var(--red);opacity:.30}
+  .sheet::before{left:7px} .sheet::after{left:11px}
+  .sheet>*{position:relative}
+  .sheet.flat::before,.sheet.flat::after{display:none}
+  .quote{border-left:2px solid var(--brass);padding:7px 0 7px 11px;margin:0 0 13px;
+         font-family:var(--display);font-size:15.5px;font-style:italic;color:var(--ink2);line-height:1.45}
+  button{font-family:var(--body);font-size:15px;cursor:pointer}
+  .btn{background:var(--ink);color:var(--ledger);border:1px solid var(--ink);padding:10px 14px;font-weight:500}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+  .btn.sm{padding:6px 10px;font-size:13px}
+  .btn:disabled{opacity:.3}
+  .btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-visible,.nav i:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  select,input[type=text],input[type=password],textarea{width:100%;padding:9px;border:1px solid var(--rule);
+       background:var(--surf);color:var(--ink);font-family:var(--body);font-size:15px}
+  .optrow{display:flex;align-items:stretch;gap:0;margin-bottom:8px}
+  .opt{flex:1;display:flex;gap:10px;text-align:left;background:var(--surf);border:1px solid var(--soft);
+       padding:12px 11px;color:var(--ink);line-height:1.45;font-size:15.5px}
+  .opt .k{font-family:var(--mono);color:var(--brass);flex:0 0 15px;font-weight:600}
+  .opt.sel{border-color:var(--ink);border-width:2px;padding:11px 10px}
+  .opt.good{border-color:var(--green);background:#16302A}
+  .opt.bad{border-color:var(--red);background:#331F1D}
+  .opt.out{opacity:.38}
+  .opt.out span:last-child{text-decoration:line-through}
+  .xx{width:38px;border:1px solid var(--soft);border-left:0;background:var(--paper);
+      color:var(--ink2);font-family:var(--mono);font-size:15px}
+  .xx.on{color:var(--red);background:#331F1D}
+  .mono{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+  .stem{font-size:16.5px;line-height:1.55;margin:0 0 14px}
+  .divider{border-top:1px solid var(--soft);margin:14px 0 0;padding-top:12px}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);
+       border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);z-index:40}
+  nav.tabs button{flex:1;background:none;border:0;padding:11px 2px 13px;color:var(--ink2);font-size:11px;
+       font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase}
+  nav.tabs button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
+  .row{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .row .lab{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar{width:84px;height:6px;background:var(--soft)}
+  .bar b{display:block;height:6px}
+  .barw{width:100%;height:8px;background:var(--soft);margin-bottom:5px}
+  .barw b{display:block;height:8px;transition:width .3s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{border:1px solid var(--soft);padding:8px;background:var(--surf)}
+  .big{font-family:var(--mono);font-size:20px;color:var(--ink)}
+  .fr{font-family:var(--display);font-size:25px;font-weight:600;margin:0}
+  .en{font-family:var(--display);font-size:21px;font-weight:700;color:var(--green);margin:0 0 8px}
+  .flexrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  a{color:var(--ink)}
+  a.lmlink{font-family:var(--mono);font-size:12px;color:var(--green);word-break:break-word}
+  .wk{border-left:3px solid var(--soft);padding:2px 0 2px 10px;margin-bottom:16px}
+  .wk.now{border-left-color:var(--red)}
+  .wk.past{opacity:.55}
+  .lmc{border:1px solid var(--soft);background:var(--surf);padding:9px 10px;margin-bottom:7px}
+  .lmc.read{border-left:3px solid var(--brass)}
+  .lmc.mast{border-left:3px solid var(--green)}
+  .lmh{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}
+  .lmh input{width:auto;flex:0 0 auto;margin:3px 0 0;accent-color:var(--brass)}
+  .st{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+      border:1px solid var(--soft);color:#5E6F68;padding:2px 6px;margin:6px 5px 0 0;display:inline-block}
+  .st.on{color:var(--ledger);background:var(--ink);border-color:var(--ink)}
+  .st.on.g{background:var(--green);border-color:var(--green)}
+  .st.on.b{background:var(--brass);border-color:var(--brass)}
+  .chip{display:inline-block;font-family:var(--mono);font-size:11px;border:1px solid var(--rule);
+     padding:3px 7px;margin:0 5px 5px 0;color:var(--ink)}
+  .bubble{padding:9px 11px;margin-bottom:8px;font-size:14.5px;line-height:1.5;border:1px solid var(--soft);background:var(--surf);white-space:pre-wrap}
+  .bubble.me{background:var(--soft);border-color:var(--rule)}
+  ul.pl,ol.pl{padding-left:19px;margin:0}
+  ul.pl li,ol.pl li{margin-bottom:8px;font-size:15px}
+  .hud{position:sticky;top:0;z-index:30;background:var(--ledger);padding:7px 0 5px;margin:-2px 0 9px}
+  .prog{height:4px;background:var(--soft);margin-bottom:7px}
+  .prog b{display:block;height:4px;background:var(--brass);transition:width .25s}
+  .nav{display:flex;gap:4px;flex-wrap:wrap}
+  .nav i{width:26px;height:26px;border:1px solid var(--rule);display:flex;align-items:center;
+     justify-content:center;font-family:var(--mono);font-size:12px;font-style:normal;background:var(--surf);cursor:pointer}
+  .nav i.ans{background:var(--ink);color:var(--ledger);border-color:var(--ink)}
+  .nav i.cur{outline:2px solid var(--brass);outline-offset:1px}
+  .nav i.flag{border-color:var(--brass);border-width:2px}
+  .nav i.ok{background:var(--green);color:var(--ledger);border-color:var(--green)}
+  .nav i.ko{background:var(--red);color:var(--ledger);border-color:var(--red)}
+  .hint{font-family:var(--mono);font-size:11px;color:var(--ink2);text-align:center;margin:10px 0 0}
+  .score{font-family:var(--display);font-size:54px;font-weight:700;line-height:1;margin:0}
+  .rev{border-top:1px solid var(--soft);padding:10px 0}
+  .rev summary{cursor:pointer;font-size:14.5px;list-style:none;display:flex;gap:9px;align-items:flex-start}
+  .rev summary::-webkit-details-marker{display:none}
+  .rev .num{font-family:var(--mono);font-size:12px;flex:0 0 24px;padding-top:2px}
+  .ex{border-left:2px solid var(--soft);padding-left:10px;margin-bottom:10px}
+  .ex .bad{color:var(--red);text-decoration:line-through;font-size:14px}
+  .ex .good{color:var(--green);font-size:14.5px}
+  .veil{position:fixed;inset:0;background:rgba(4,8,10,.74);display:flex;align-items:flex-end;
+     justify-content:center;z-index:60}
+  .modal{background:var(--paper);width:100%;max-width:640px;max-height:88vh;overflow:auto;
+     border-top:3px solid var(--brass);padding:17px 15px 25px}
+  @media(min-width:640px){.veil{align-items:center;padding:20px}.modal{border:1px solid var(--rule);border-top:3px solid var(--brass)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+
+<div class="wrap">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:13px">
+    <div><h1>Tally</h1><p class="eyebrow" style="margin-top:5px">CFA Level 1 &middot; May 2027</p></div>
+    <div class="mono" id="hstat" style="text-align:right"></div>
+  </div>
+  <div class="quote" id="qbar"></div>
+  <div id="warn"></div>
+  <div id="view"></div>
+  <p class="mono" style="margin:18px 0 6px">Offline. Everything stays on this phone.</p>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<div id="modalHost"></div>
+
+<script>
+var LMS=[
+["Quant","LM01","Rates and Returns",20,"01 - Quantitative Methods/LM01 Rates and Returns IFT Notes.pdf","changed"],
+["Quant","LM02","The Time Value of Money in Finance",23,"01 - Quantitative Methods/LM02 The Time Value of Money in Finance IFT Notes.pdf","changed"],
+["Quant","LM03","Statistical Measures of Asset Returns",17,"01 - Quantitative Methods/LM03 Statistical Measures of Asset Returns IFT Notes.pdf","changed"],
+["Quant","LM04","Probability Trees and Conditional Expectations",9,"01 - Quantitative Methods/LM04 Probability Trees and Conditional Expectations IFT Notes.pdf","changed"],
+["Quant","LM05","Portfolio Mathematics",9,"01 - Quantitative Methods/LM05 Portfolio Mathematics IFT Notes.pdf","changed"],
+["Quant","LM06","Simulation Methods",6,"01 - Quantitative Methods/LM06 Simulation Methods IFT Notes.pdf","changed"],
+["Quant","LM07","Estimation and Inference",10,"01 - Quantitative Methods/LM07 Estimation and Inference IFT Notes.pdf","changed"],
+["Quant","LM08","Hypothesis Testing",17,"01 - Quantitative Methods/LM08 Hypothesis Testing IFT Notes.pdf","changed"],
+["Quant","LM09","Parametric and Non-Parametric Tests of Independence",7,"01 - Quantitative Methods/LM09 Parametric and Non-Parametric Tests of Independence IFT Notes.pdf","changed"],
+["Quant","LM10","Simple Linear Regression",28,"01 - Quantitative Methods/LM10 Simple Linear Regression IFT Notes.pdf","changed"],
+["Quant","LM11","Introduction to Big Data Techniques",7,"01 - Quantitative Methods/LM11 Introduction to Big Data Techniques IFT Notes.pdf","changed"],
+["Economics","LM01","Firms and Market Structures",24,"02 - Economics/LM01 Firms and Market Structures IFT Notes.pdf","ok"],
+["Economics","LM02","Understanding Business Cycles",11,"02 - Economics/LM02 Understanding Business Cycles IFT Notes.pdf","ok"],
+["Economics","LM03","Fiscal Policy",10,"02 - Economics/LM03 Fiscal Policy IFT Notes.pdf","ok"],
+["Economics","LM04","Monetary Policy",12,"02 - Economics/LM04 Monetary Policy IFT Notes.pdf","ok"],
+["Economics","LM05","Introduction to Geopolitics",18,"02 - Economics/LM05 Introduction to Geopolitics IFT Notes.pdf","ok"],
+["Economics","LM06","International Trade",12,"02 - Economics/LM06 International Trade IFT Notes.pdf","ok"],
+["Economics","LM07","Capital Flows and the FX Market",11,"02 - Economics/LM07 Capital Flows and the FX Market IFT Notes.pdf","ok"],
+["Economics","LM08","Exchange Rate Calculations",6,"02 - Economics/LM08 Exchange Rate Calculations IFT Notes.pdf","ok"],
+["Corporate Issuers","LM01","Organizational Forms, Corporate Issuer Features, and Ownership",11,"03 - Corporate Issuers/LM01 Organizational Forms, Corporate Issuer Features, and Ownership IFT Notes.pdf","ok"],
+["Corporate Issuers","LM02","Investors and Other Stakeholders",11,"03 - Corporate Issuers/LM02 Investors and Other Stakeholders IFT Notes.pdf","ok"],
+["Corporate Issuers","LM03","Corporate Governance - Conflicts, Mechanisms, Risks, and Benefits",11,"03 - Corporate Issuers/LM03 Corporate Governance - Conflicts, Mechanisms, Risks, and Benefits IFT Notes.pdf","ok"],
+["Corporate Issuers","LM04","Working Capital and Liquidity",14,"03 - Corporate Issuers/LM04 Working Capital and Liquidity IFT Notes.pdf","ok"],
+["Corporate Issuers","LM05","Capital Investments and Capital Allocation",15,"03 - Corporate Issuers/LM05 Capital Investments and Capital Allocation IFT Notes.pdf","ok"],
+["Corporate Issuers","LM06","Capital Structure",16,"03 - Corporate Issuers/LM06 Capital Structure IFT Notes.pdf","ok"],
+["Corporate Issuers","LM07","Business Models",14,"03 - Corporate Issuers/LM07 Business Models IFT Notes.pdf","ok"],
+["FSA","LM01","Introduction to Financial Statement Analysis",11,"04 - Financial Statement Analysis/LM01 Introduction to Financial Statement Analysis IFT Notes.pdf","ok"],
+["FSA","LM02","Analyzing Income Statements",19,"04 - Financial Statement Analysis/LM02 Analyzing Income Statements IFT Notes.pdf","ok"],
+["FSA","LM03","Analyzing Balance Sheets",11,"04 - Financial Statement Analysis/LM03 Analyzing Balance Sheets IFT Notes.pdf","ok"],
+["FSA","LM04","Analyzing Statements of Cash Flows I",11,"04 - Financial Statement Analysis/LM04 Analyzing Statements of Cash Flows I IFT Notes.pdf","ok"],
+["FSA","LM05","Analyzing Statements of Cash Flows II",7,"04 - Financial Statement Analysis/LM05 Analyzing Statements of Cash Flows II IFT Notes.pdf","ok"],
+["FSA","LM06","Analysis of Inventories",12,"04 - Financial Statement Analysis/LM06 Analysis of Inventories IFT Notes.pdf","ok"],
+["FSA","LM07","Analysis of Long-Term Assets",9,"04 - Financial Statement Analysis/LM07 Analysis of Long-Term Assets IFT Notes.pdf","ok"],
+["FSA","LM08","Topics in Long-Term Liabilities and Equity",17,"04 - Financial Statement Analysis/LM08 Topics in Long-Term Liabilities and Equity IFT Notes.pdf","ok"],
+["FSA","LM09","Analysis of Income Taxes",12,"04 - Financial Statement Analysis/LM09 Analysis of Income Taxes IFT Notes.pdf","ok"],
+["FSA","LM10","Financial Reporting Quality",16,"04 - Financial Statement Analysis/LM10 Financial Reporting Quality IFT Notes.pdf","ok"],
+["FSA","LM11","Financial Analysis Techniques",18,"04 - Financial Statement Analysis/LM11 Financial Analysis Techniques IFT Notes.pdf","ok"],
+["FSA","LM12","Introduction to Financial Statement Modeling",15,"04 - Financial Statement Analysis/LM12 Introduction to Financial Statement Modeling IFT Notes.pdf","ok"],
+["Equity","LM01","Market Organization and Structure",27,"05 - Equity Investments/LM01 Market Organization and Structure IFT Notes.pdf","changed"],
+["Equity","LM02","Security Market Indexes",16,"05 - Equity Investments/LM02 Security Market Indexes IFT Notes.pdf","changed"],
+["Equity","LM03","Market Efficiency",8,"05 - Equity Investments/LM03 Market Efficiency IFT Notes.pdf","changed"],
+["Equity","LM04","Overview of Equity Securities",11,"05 - Equity Investments/LM04 Overview of Equity Securities IFT Notes.pdf","changed"],
+["Equity","LM05","Company Analysis - Past and Present",26,"05 - Equity Investments/LM05 Company Analysis - Past and Present IFT Notes.pdf","changed"],
+["Equity","LM06","Industry and Competitive Analysis",20,"05 - Equity Investments/LM06 Industry and Competitive Analysis IFT Notes.pdf","changed"],
+["Equity","LM07","Company Analysis - Forecasting",13,"05 - Equity Investments/LM07 Company Analysis - Forecasting IFT Notes.pdf","changed"],
+["Equity","LM08","Equity Valuation Concepts and Basic Tools",19,"05 - Equity Investments/LM08 Equity Valuation Concepts and Basic Tools IFT Notes.pdf","changed"],
+["Fixed Income","LM01","Fixed-Income Instrument Features",8,"06 - Fixed Income/LM01 Fixed-Income Instrument Features IFT Notes.pdf","ok"],
+["Fixed Income","LM02","Fixed-Income Cash Flows and Types",13,"06 - Fixed Income/LM02 Fixed-Income Cash Flows and Types IFT Notes.pdf","ok"],
+["Fixed Income","LM03","Fixed-Income Issuance and Trading",9,"06 - Fixed Income/LM03 Fixed-Income Issuance and Trading IFT Notes.pdf","ok"],
+["Fixed Income","LM04","Fixed-Income Markets for Corporate Issuers",11,"06 - Fixed Income/LM04 Fixed-Income Markets for Corporate Issuers IFT Notes.pdf","ok"],
+["Fixed Income","LM05","Fixed-Income Markets for Government Issuers",7,"06 - Fixed Income/LM05 Fixed-Income Markets for Government Issuers IFT Notes.pdf","ok"],
+["Fixed Income","LM06","Fixed-Income Bond Valuation - Prices and Yields",12,"06 - Fixed Income/LM06 Fixed-Income Bond Valuation - Prices and Yields IFT Notes.pdf","ok"],
+["Fixed Income","LM07","Yield and Yield Spread Measures for Fixed-Rate Bonds",9,"06 - Fixed Income/LM07 Yield and Yield Spread Measures for Fixed-Rate Bonds IFT Notes.pdf","ok"],
+["Fixed Income","LM08","Yield and Yield Spread Measures for Floating-Rate Instruments",9,"06 - Fixed Income/LM08 Yield and Yield Spread Measures for Floating-Rate Instruments IFT Notes.pdf","ok"],
+["Fixed Income","LM09","The Term Structure of Interest Rates- Spot, Par, and Forward Curves",9,"06 - Fixed Income/LM09 The Term Structure of Interest Rates- Spot, Par, and Forward Curves IFT Notes.pdf","ok"],
+["Fixed Income","LM10","Interest Rate Risk and Return",12,"06 - Fixed Income/LM10 Interest Rate Risk and Return IFT Notes.pdf","ok"],
+["Fixed Income","LM11","Yield-Based Bond Duration Measures and Properties",11,"06 - Fixed Income/LM11 Yield-Based Bond Duration Measures and Properties IFT Notes.pdf","ok"],
+["Fixed Income","LM12","Yield-Based Bond Convexity and Portfolio Properties",8,"06 - Fixed Income/LM12 Yield-Based Bond Convexity and Portfolio Properties IFT Notes.pdf","ok"],
+["Fixed Income","LM13","Curve-Based and Empirical Fixed-Income Risk Measures",9,"06 - Fixed Income/LM13 Curve-Based and Empirical Fixed-Income Risk Measures IFT Notes.pdf","ok"],
+["Fixed Income","LM14","Credit Risk",9,"06 - Fixed Income/LM14 Credit Risk IFT Notes.pdf","ok"],
+["Fixed Income","LM15","Credit Analysis for Government Issuers",8,"06 - Fixed Income/LM15 Credit Analysis for Government Issuers IFT Notes.pdf","ok"],
+["Fixed Income","LM16","Credit Analysis for Corporate Issuers",9,"06 - Fixed Income/LM16 Credit Analysis for Corporate Issuers IFT Notes.pdf","ok"],
+["Fixed Income","LM17","Fixed-Income Securitization",8,"06 - Fixed Income/LM17 Fixed-Income Securitization IFT Notes.pdf","ok"],
+["Fixed Income","LM18","Asset-Backed Security (ABS) Instrument and Market Features",8,"06 - Fixed Income/LM18 Asset-Backed Security (ABS) Instrument and Market Features IFT Notes.pdf","ok"],
+["Fixed Income","LM19","Mortgage-Backed Security (MBS) Instrument and Market Features",12,"06 - Fixed Income/LM19 Mortgage-Backed Security (MBS) Instrument and Market Features IFT Notes.pdf","ok"],
+["Derivatives","LM01","Derivative Instrument and Derivative Market Features",9,"07 - Derivatives/LM01 Derivative Instrument and Derivative Market Features IFT Notes.pdf","ok"],
+["Derivatives","LM02","Forward Commitment and Contingent Claim Features and Instruments",13,"07 - Derivatives/LM02 Forward Commitment and Contingent Claim Features and Instruments IFT Notes.pdf","ok"],
+["Derivatives","LM03","Derivative Benefits, Risks, and Issuer and Investor Uses",8,"07 - Derivatives/LM03 Derivative Benefits, Risks, and Issuer and Investor Uses IFT Notes.pdf","ok"],
+["Derivatives","LM04","Arbitrage, Replication, and the Cost of Carry in Pricing Derivatives",10,"07 - Derivatives/LM04 Arbitrage, Replication, and the Cost of Carry in Pricing Derivatives IFT Notes.pdf","ok"],
+["Derivatives","LM05","Pricing and Valuation of Forward Contracts",14,"07 - Derivatives/LM05 Pricing and Valuation of Forward Contracts IFT Notes.pdf","ok"],
+["Derivatives","LM06","Pricing and Valuation of Futures Contracts",7,"07 - Derivatives/LM06 Pricing and Valuation of Futures Contracts IFT Notes.pdf","ok"],
+["Derivatives","LM07","Pricing and Valuation of Interest Rates and Other Swaps",6,"07 - Derivatives/LM07 Pricing and Valuation of Interest Rates and Other Swaps IFT Notes.pdf","ok"],
+["Derivatives","LM08","Pricing and Valuation of Options",10,"07 - Derivatives/LM08 Pricing and Valuation of Options IFT Notes.pdf","ok"],
+["Derivatives","LM09","Option Replication Using Put#U2013Call Parity",9,"07 - Derivatives/LM09 Option Replication Using Put#U2013Call Parity IFT Notes.pdf","ok"],
+["Derivatives","LM10","Valuing a Derivative Using a One-Period Binomial Model",7,"07 - Derivatives/LM10 Valuing a Derivative Using a One-Period Binomial Model IFT Notes.pdf","ok"],
+["Alternatives","LM01","Alternative Investment Features, Methods, and Structures",10,"08 - Alternative Investments/LM01 Alternative Investment Features, Methods, and Structures IFT Notes.pdf","ok"],
+["Alternatives","LM02","Alternative Investment Performance and Returns",10,"08 - Alternative Investments/LM02 Alternative Investment Performance and Returns IFT Notes.pdf","ok"],
+["Alternatives","LM03","Investments in Private Capital - Equity and Debt",8,"08 - Alternative Investments/LM03 Investments in Private Capital - Equity and Debt IFT Notes.pdf","ok"],
+["Alternatives","LM04","Real Estate and Infrastructure",10,"08 - Alternative Investments/LM04 Real Estate and Infrastructure IFT Notes.pdf","ok"],
+["Alternatives","LM05","Natural Resources",9,"08 - Alternative Investments/LM05 Natural Resources IFT Notes.pdf","ok"],
+["Alternatives","LM06","Hedge Funds",10,"08 - Alternative Investments/LM06 Hedge Funds IFT Notes.pdf","ok"],
+["Alternatives","LM07","Introduction to Digital Assets",14,"08 - Alternative Investments/LM07 Introduction to Digital Assets IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM01","Portfolio Management An Overview",13,"09 - Portfolio Management/LM01 Portfolio Management An Overview IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM02","Portfolio Risk and Return Part I",22,"09 - Portfolio Management/LM02 Portfolio Risk and Return Part I IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM03","Portfolio Risk and Return Part II",23,"09 - Portfolio Management/LM03 Portfolio Risk and Return Part II IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM04","Basics of Portfolio Planning and Construction",14,"09 - Portfolio Management/LM04 Basics of Portfolio Planning and Construction IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM05","The Behavioral Biases of Individuals",21,"09 - Portfolio Management/LM05 The Behavioral Biases of Individuals IFT Notes.pdf","ok"],
+["Portfolio Mgmt","LM06","Introduction to Risk Management",12,"09 - Portfolio Management/LM06 Introduction to Risk Management IFT Notes.pdf","ok"],
+["Ethics","LM01","Ethics and Trust in the Investment Profession",8,"10 - Ethical and Professional Standards/LM01 Ethics and Trust in the Investment Profession IFT Notes.pdf","changed"],
+["Ethics","LM02","Code of Ethics and Standards of Professional Conduct",8,"10 - Ethical and Professional Standards/LM02 Code of Ethics and Standards of Professional Conduct IFT Notes.pdf","changed"],
+["Ethics","LM03","Guidance for Standards I-VII",33,"10 - Ethical and Professional Standards/LM03 Guidance for Standards I-VII IFT Notes.pdf","changed"],
+["Ethics","LM04","Introduction to GIPS",8,"10 - Ethical and Professional Standards/LM04 Introduction to GIPS IFT Notes.pdf","dropped"],
+["Ethics","LM05","Ethics Application",33,"10 - Ethical and Professional Standards/LM05 Ethics Application IFT Notes.pdf","changed"]
+];
+
+var Q=[
+/* ================= ETHICS ================= */
+{t:"Ethics",lm:"Ethics/LM03",s:"A member manages a portfolio for a client who, pleased with the year's performance, offers him a week at her holiday villa. Under the Code and Standards, the member may accept only if he:",o:["declines, because gifts from clients are prohibited in all cases","discloses the offer to his employer and obtains consent before accepting","values the stay and reports it as income to CFA Institute"],a:1,e:"Standard I(B) Independence and Objectivity does not ban client gifts outright. It bans anything that compromises independence. Additional compensation from a client for performance falls under Standard IV(B), which requires written consent from the employer. A blanket refusal is stricter than the Standard, and reporting to CFA Institute is not a requirement.",k:{en:"independence and objectivity",fr:"independance et objectivite"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"An analyst upgrades a stock from hold to buy. Under Standard III(B) Fair Dealing, she must:",o:["call her largest institutional accounts first, then release to retail","give all clients a fair opportunity to act, communicating the change simultaneously where practicable","withhold the change for 24 hours so the firm can trade first"],a:1,e:"Fair Dealing requires fair, not equal, treatment, but material changes in recommendations must reach all clients on a level footing. Prioritising large accounts is the classic breach. Trading ahead of clients breaches Standard VI(B) Priority of Transactions.",k:{en:"fair dealing",fr:"traitement equitable des clients"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"A portfolio manager builds a recommendation entirely on a research note purchased from an outside provider. Under Standard V(A):",o:["outside research may be used freely because the provider bears responsibility","she must make reasonable efforts to verify the provider's methodology and soundness","she must recreate the analysis herself before acting on it"],a:1,e:"Diligence and Reasonable Basis allows reliance on third party research, but the member must exercise reasonable care in assessing the source's process and rigour. Full duplication is not required, and responsibility cannot be delegated to the provider.",k:{en:"reasonable basis",fr:"base raisonnable"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"An analyst resigns to join a competitor. Before her last day she emails herself the client contact list she built over four years. This:",o:["is acceptable because she created the list herself","breaches Standard IV(A) Loyalty, since the records are the employer's property","is acceptable if she deletes the file after making the calls"],a:1,e:"Loyalty to Employer covers employer records regardless of who compiled them. She may use publicly available information and her own memory, but not files taken from the firm. Deleting later does not cure the original taking.",k:{en:"loyalty to employer",fr:"loyaute envers l'employeur"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"An analyst recommends a bond issue for which his firm acted as lead arranger. Under Standard VI(A) he must:",o:["disclose the underwriting relationship prominently to clients and prospects","decline to cover the issuer for twelve months","disclose only if a client asks about the relationship"],a:0,e:"Disclosure of Conflicts requires prominent, plain language disclosure of anything that could reasonably impair objectivity, including the firm's investment banking relationship with the issuer. Coverage is not prohibited, and waiting to be asked defeats the purpose of the Standard.",k:{en:"disclosure of conflicts",fr:"declaration des conflits d'interets"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"An analyst assembles public filings, industry data, and non material details from conversations with a company's suppliers, and concludes earnings will miss. Acting on this conclusion is:",o:["prohibited, because supplier conversations are always inside information","permitted under the mosaic theory","permitted only after the analyst notifies the issuer"],a:1,e:"The mosaic theory allows a conclusion built from public and non material non public pieces, even when that conclusion is itself material. Standard II(A) bars acting on material non public information, not on skilled analysis. No notification duty exists.",k:{en:"mosaic theory",fr:"theorie de la mosaique"}},
+{t:"Ethics",lm:"Ethics/LM03",s:"A candidate registered for the May exam signs his emails 'Yao Meysan, CFA Level 1'. This is:",o:["correct, since he is registered","improper, because there is no partial designation and candidacy must be stated as a fact, for example 'candidate in the CFA Program'","correct provided he adds the exam date"],a:1,e:"Standard VII(B) forbids any wording implying a partial designation. Candidacy may be stated only as an ongoing fact, and only while actually registered. Adding a date does not fix the implied partial designation.",k:{en:"reference to the CFA designation",fr:"reference au titre CFA"}},
+{t:"Ethics",lm:"Ethics/LM04",s:"Regarding the Global Investment Performance Standards, which statement is accurate?",o:["compliance is mandatory for all CFA charterholders","compliance is voluntary and must be claimed on a firm wide basis","compliance may be claimed for a single composite"],a:1,e:"GIPS adoption is voluntary. Once claimed, it applies to the whole firm as defined, not to a selected composite or product. Charterholders are not individually required to comply. Note that GIPS is dropped from the Level 1 curriculum from 2027, so treat this as background only.",k:{en:"firm wide compliance",fr:"conformite au niveau de la societe"}},
+
+/* ================= QUANT ================= */
+{t:"Quant",lm:"Quant/LM02",s:"An investment pays 5,000,000 in three years. At a discount rate of 9% compounded annually, the present value is closest to:",o:["3,860,000","4,150,000","3,640,000"],a:0,e:"PV = 5,000,000 / 1.09^3 = 5,000,000 / 1.295 = 3,860,000. The other two correspond to two year and four year discounting. Check the exponent matches the number of periods, which is the most common careless error on this item type.",k:{en:"present value",fr:"valeur actuelle"}},
+{t:"Quant",lm:"Quant/LM01",s:"A client adds funds right before a strong quarter. To judge the manager's skill you should use:",o:["the money weighted rate of return","the time weighted rate of return","the holding period return"],a:1,e:"Time weighted return neutralises the timing and size of external cash flows, which the manager does not control. Money weighted return is the right measure of the investor's own experience. Holding period return covers a single undivided period.",k:{en:"time weighted return",fr:"taux de rendement pondere par le temps"}},
+{t:"Quant",lm:"Quant/LM07",s:"If the population standard deviation is 12 and the sample size rises from 36 to 144, the standard error of the mean:",o:["halves, from 2.0 to 1.0","quarters, from 2.0 to 0.5","is unchanged"],a:0,e:"Standard error = sigma / sqrt(n). At n=36 it is 12/6 = 2.0; at n=144 it is 12/12 = 1.0. Quadrupling the sample halves the standard error because the denominator uses the square root, not n itself.",k:{en:"standard error",fr:"erreur type"}},
+{t:"Quant",lm:"Quant/LM08",s:"A test of the null hypothesis returns a p-value of 0.03 at a 5% significance level. The correct conclusion is:",o:["fail to reject the null, the evidence is weak","reject the null, the result is significant at 5%","accept the alternative hypothesis as proven"],a:1,e:"A p-value below alpha means reject the null. Note the wording: statistics never proves an alternative, it only fails to sustain the null. Saying 'accept the alternative' is the phrasing trap the exam sets.",k:{en:"significance level",fr:"seuil de signification"}},
+{t:"Quant",lm:"Quant/LM03",s:"Two series show a correlation of 0.92 over ten annual observations. The weakest justification for relying on this figure is that correlation:",o:["measures only linear association and is highly sensitive to outliers in small samples","cannot exceed 1 in absolute value","is unit free"],a:0,e:"With ten observations a single outlier can drive the coefficient. Correlation also captures only linear relationships, missing curvature entirely. The bounded range and unit free property are true statements, not limitations.",k:{en:"spurious correlation",fr:"correlation fallacieuse"}},
+{t:"Quant",lm:"Quant/LM01",s:"A loan quotes 12% nominal, compounded monthly. The effective annual rate is closest to:",o:["12.00%","12.68%","12.36%"],a:1,e:"EAR = (1 + 0.12/12)^12 - 1 = 1.01^12 - 1 = 12.68%. The 12.36% figure is semiannual compounding. The nominal rate understates the true cost whenever compounding is more frequent than annual.",k:{en:"effective annual rate",fr:"taux annuel effectif global"}},
+{t:"Quant",lm:"Quant/LM08",s:"A Type I error occurs when the analyst:",o:["rejects a null hypothesis that is in fact true","fails to reject a null hypothesis that is in fact false","uses the wrong test statistic"],a:0,e:"Type I is the false positive, and its probability equals the significance level chosen. Type II is the false negative. Choosing the wrong statistic is a specification error, not a hypothesis testing error type.",k:{en:"type I error",fr:"erreur de premiere espece"}},
+{t:"Quant",lm:"Quant/LM04",s:"Sixty percent of loans in a book are to SMEs, and 8% of SME loans default versus 3% of corporate loans. The probability that a randomly selected defaulted loan was to an SME is closest to:",o:["60%","80%","48%"],a:1,e:"Total default probability = 0.6(0.08) + 0.4(0.03) = 0.048 + 0.012 = 0.060. Bayes gives 0.048 / 0.060 = 80%. The 60% figure is the unconditional SME share, which is the trap: conditioning on default shifts the mix.",k:{en:"conditional probability",fr:"probabilite conditionnelle"}},
+{t:"Quant",lm:"Quant/LM10",s:"In a simple linear regression of a stock's return on the market return, the slope coefficient is 1.3 with a standard error of 0.5. The most defensible statement is:",o:["the stock is 1.3 times as volatile as the market, with high precision","the point estimate is 1.3 but the standard error is large relative to it, so the estimate is imprecise","the regression proves the market causes the stock's return"],a:1,e:"A standard error of 0.5 on a slope of 1.3 gives a wide confidence interval, roughly 0.3 to 2.3 at two standard errors. Slope is not the same as relative volatility, which also depends on the correlation. Regression establishes association, never causation.",k:{en:"slope coefficient",fr:"coefficient de pente"}},
+
+/* ================= ECONOMICS ================= */
+{t:"Economics",lm:"Economics/LM01",s:"Demand for a good is price inelastic. A producer raising price will see total revenue:",o:["fall, because quantity falls more than price rises","rise, because quantity falls proportionally less than the price increase","stay unchanged"],a:1,e:"Inelastic means the absolute elasticity is below 1, so quantity responds less than proportionally and revenue moves with price. The first answer describes elastic demand. Revenue is unchanged only at unit elasticity.",k:{en:"price elasticity of demand",fr:"elasticite prix de la demande"}},
+{t:"Economics",lm:"Economics/LM02",s:"Nominal GDP rose 8% while the GDP deflator rose 5%. Real GDP growth is closest to:",o:["3%","13%","1.6%"],a:0,e:"Real growth is approximately nominal growth minus the change in the deflator, so 8% minus 5% equals 3%. The exact figure is 1.08/1.05 - 1 = 2.86%. Adding the two figures double counts inflation.",k:{en:"GDP deflator",fr:"deflateur du PIB"}},
+{t:"Economics",lm:"Economics/LM04",s:"A central bank sells government securities in the open market. The immediate effect is:",o:["bank reserves fall and short term rates rise","bank reserves rise and short term rates fall","the fiscal deficit narrows"],a:0,e:"Selling securities drains reserves from the banking system, tightening liquidity and pushing short rates up. Buying does the opposite. Open market operations are monetary, not fiscal, so the deficit is unaffected.",k:{en:"open market operations",fr:"operations d'open market"}},
+{t:"Economics",lm:"Economics/LM07",s:"Country A has a higher nominal interest rate than Country B. Under covered interest rate parity, A's currency should trade:",o:["at a forward premium against B","at a forward discount against B","at the same forward and spot rate"],a:1,e:"The high rate currency trades at a forward discount, exactly offsetting the interest differential so no riskless arbitrage exists. You earn more interest but lose it on the forward. Equality of forward and spot holds only when rates are equal.",k:{en:"forward discount",fr:"deport"}},
+{t:"Economics",lm:"Economics/LM02",s:"Which behaviour is typical of the early contraction phase of the business cycle?",o:["inventory to sales ratios rise as sales fall faster than production adjusts","capacity utilisation rises sharply","unemployment falls below its natural rate"],a:0,e:"Production plans lag demand, so unsold inventory builds first. Utilisation rising and unemployment below the natural rate both describe a late expansion or peak. The inventory ratio is one of the earliest cyclical tells.",k:{en:"inventory to sales ratio",fr:"ratio stocks sur ventes"}},
+{t:"Economics",lm:"Economics/LM01",s:"In long run equilibrium under perfect competition, each firm:",o:["earns positive economic profit","produces where price equals marginal cost and equals minimum average total cost","sets price above marginal cost by a mark-up"],a:1,e:"Free entry competes economic profit away to zero, leaving price equal to both marginal cost and minimum average total cost. Positive economic profit attracts entry. Mark-up pricing above marginal cost requires market power.",k:{en:"economic profit",fr:"profit economique"}},
+{t:"Economics",lm:"Economics/LM03",s:"A government raises spending financed by borrowing. The crowding out argument holds that:",o:["higher public borrowing lifts interest rates and displaces private investment","the multiplier is always greater than one","tax revenue automatically rises to fund the spending"],a:0,e:"Crowding out works through the interest rate channel: more public demand for loanable funds raises the price of funds and squeezes private investment. The multiplier size is a separate debate, and revenue does not adjust automatically.",k:{en:"crowding out",fr:"effet d'eviction"}},
+{t:"Economics",lm:"Economics/LM06",s:"Comparative advantage justifies trade when a country:",o:["can produce a good using fewer resources than any other country","has a lower opportunity cost of producing that good","has a trade surplus in that good"],a:1,e:"Comparative advantage rests on relative opportunity cost, not absolute efficiency. A country less efficient at everything still gains by specialising where it gives up least. Absolute advantage is the first answer, and a surplus is an outcome rather than a cause.",k:{en:"opportunity cost",fr:"cout d'opportunite"}},
+
+/* ================= FSA ================= */
+{t:"FSA",lm:"FSA/LM01",s:"An auditor issues an opinion stating that the financial statements present fairly in all material respects, with no reservations. This is:",o:["a qualified opinion","an unqualified opinion, the standard clean result","an adverse opinion"],a:1,e:"Unqualified is the clean opinion. Qualified means there is a specific exception. Adverse means the statements are materially misstated overall, and a disclaimer means the auditor could not form an opinion. Note the English trap: 'qualified' here means restricted, not competent.",k:{en:"unqualified opinion",fr:"opinion sans reserve"},g:"falsefriends"},
+{t:"FSA",lm:"FSA/LM02",s:"A contractor recognises revenue as a project progresses rather than at handover. This is appropriate when:",o:["cash has been collected in advance","control of the good or service transfers to the customer over time","the contract is longer than twelve months"],a:1,e:"Revenue recognition turns on the transfer of control, not on cash timing or contract length. Where control passes over time, progress measures are used. Where it passes at a point in time, recognition waits for that point.",k:{en:"revenue recognition",fr:"comptabilisation du chiffre d'affaires"}},
+{t:"FSA",lm:"FSA/LM03",s:"Under IFRS, which balance sheet item is most likely carried at a measure other than historical cost?",o:["property, plant and equipment, if the revaluation model is elected","inventory of raw materials","trade payables"],a:0,e:"IFRS permits a revaluation model for PPE and intangibles with an active market, which US GAAP does not. Inventory is carried at the lower of cost and net realisable value, which is a ceiling on cost rather than a revaluation upward. Payables sit at amortised cost.",k:{en:"revaluation model",fr:"modele de la reevaluation"}},
+{t:"FSA",lm:"FSA/LM04",s:"Under IFRS, a firm may classify interest paid within the statement of cash flows as:",o:["operating only","either operating or financing, applied consistently","financing only"],a:1,e:"IFRS gives a choice for interest paid, operating or financing, provided it is applied consistently. US GAAP requires operating. This divergence is a comparability adjustment that matters directly when you compute CFO for a DSCR.",k:{en:"cash flow classification",fr:"classement des flux de tresorerie"}},
+{t:"FSA",lm:"FSA/LM05",s:"Under the indirect method, an increase in trade receivables during the year is:",o:["added to net income","subtracted from net income","ignored, since it is non cash"],a:1,e:"Revenue was recognised but the cash has not arrived, so the increase in receivables is subtracted to move from accrual profit to cash. Increases in operating assets are deducted; increases in operating liabilities are added. Getting the sign wrong here corrupts the whole CFO line.",k:{en:"indirect method",fr:"methode indirecte"}},
+{t:"FSA",lm:"FSA/LM06",s:"During a period of rising prices, a firm using LIFO rather than FIFO will report:",o:["higher cost of goods sold, lower net income, and lower ending inventory","lower cost of goods sold and higher ending inventory","the same net income under both methods"],a:0,e:"LIFO charges the most recent, highest costs to COGS, compressing income and leaving older cheap costs on the balance sheet. Note for a SYSCOHADA background: LIFO is not permitted under IFRS, and the exam tests it only in a US GAAP context.",k:{en:"cost of goods sold",fr:"cout des ventes"}},
+{t:"FSA",lm:"FSA/LM06",s:"Inventory previously written down recovers in value. Under IFRS the firm:",o:["may reverse the write-down up to the original cost","must leave the reduced carrying amount in place","must recognise a gain equal to the full recovery in equity"],a:0,e:"IFRS permits reversal capped at original cost. US GAAP prohibits reversal once written down, which is the most tested IFRS versus US GAAP difference in inventory. Recoveries flow through profit or loss, not directly to equity.",k:{en:"write-down reversal",fr:"reprise de depreciation"}},
+{t:"FSA",lm:"FSA/LM07",s:"Compared with straight line, an accelerated depreciation method in the first year produces:",o:["lower depreciation expense and higher net income","higher depreciation expense, lower net income, and lower asset carrying value","identical total depreciation over the asset's life but higher early net income"],a:1,e:"Accelerated methods front load the expense, so early income and carrying value are lower and later income is higher. Total depreciation over the full life is identical under either method, which is what makes the third answer half right and therefore wrong.",k:{en:"carrying value",fr:"valeur nette comptable"}},
+{t:"FSA",lm:"FSA/LM07",s:"A firm capitalises an expenditure that a competitor expenses. In the year of the outlay, the capitalising firm reports:",o:["higher net income and higher cash flow from operations","higher net income but lower cash flow from operations","lower net income and higher cash flow from operations"],a:0,e:"Capitalising moves the outlay from operating to investing, so CFO is higher and CFI is lower, while only the depreciation portion hits income. Total cash is identical. This is one of the highest yield adjustments in comparative analysis.",k:{en:"capitalise",fr:"immobiliser"}},
+{t:"FSA",lm:"FSA/LM08",s:"A bond is issued at a discount and accounted for under the effective interest method. Over the bond's life, reported interest expense:",o:["equals the coupon payment each period","exceeds the coupon and rises each period as the carrying amount accretes toward par","falls each period"],a:1,e:"Interest expense equals the carrying amount times the market rate at issuance, and the carrying amount grows as the discount amortises, so expense rises. For a premium bond the pattern reverses. Only a par bond has expense equal to the coupon.",k:{en:"effective interest method",fr:"methode du taux d'interet effectif"}},
+{t:"FSA",lm:"FSA/LM09",s:"A deferred tax liability arises when:",o:["taxable income exceeds accounting profit in the current period","accounting profit exceeds taxable income and the difference will reverse","the statutory tax rate falls"],a:1,e:"Booking more profit than you are taxed on today means tax is deferred to a later period, creating a liability. The reverse creates a deferred tax asset. A rate change remeasures existing balances rather than creating them.",k:{en:"deferred tax liability",fr:"impot differe passif"}},
+{t:"FSA",lm:"FSA/LM10",s:"Which pattern is the strongest warning sign of low financial reporting quality?",o:["net income growing steadily while cash flow from operations stagnates or declines","a rising effective tax rate","an increase in the dividend payout ratio"],a:0,e:"A widening gap between accrual earnings and operating cash is the classic accruals red flag, since earnings can be managed far more easily than cash. Tax rates and payout policy carry no direct signal about reporting quality.",k:{en:"accruals red flag",fr:"signal d'alerte sur les accruals"}},
+{t:"FSA",lm:"FSA/LM11",s:"ROE decomposes under DuPont into:",o:["net profit margin, asset turnover, and financial leverage","gross margin, interest burden, and tax rate","operating margin, current ratio, and equity multiplier"],a:0,e:"The three factor DuPont is net income over sales, times sales over assets, times assets over equity. The five factor version splits the margin into tax burden, interest burden, and EBIT margin. The current ratio is a liquidity measure and never appears in DuPont.",k:{en:"financial leverage",fr:"levier financier"}},
+{t:"FSA",lm:"FSA/LM11",s:"A company sells receivables to a factor without recourse just before year end. The most likely effect on reported ratios is:",o:["the cash conversion cycle lengthens","days sales outstanding falls and liquidity looks stronger than the underlying business supports","the current ratio falls"],a:1,e:"Factoring converts receivables to cash at the reporting date, cutting DSO and shortening the cash conversion cycle, which flatters working capital metrics without a change in commercial reality. The current ratio typically rises or is unchanged.",k:{en:"days sales outstanding",fr:"delai moyen de reglement clients"}},
+{t:"FSA",lm:"FSA/LM12",s:"When forecasting a company's income statement, the most defensible starting point is usually:",o:["a revenue driver built from volume and price, or from market size and share","a constant growth rate applied to net income","last year's margin held flat across every line"],a:0,e:"Build from the top down or bottom up on the revenue drivers, then let costs follow their fixed and variable behaviour. Growing net income directly hides the operating leverage that determines how the business actually responds. Flat margins are an assumption, not a forecast.",k:{en:"revenue driver",fr:"inducteur de chiffre d'affaires"}},
+
+/* ================= CORPORATE ISSUERS ================= */
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM01",s:"Compared with a general partnership, the defining advantage of a limited liability company for its owners is:",o:["lower total tax paid in every jurisdiction","liability restricted to the amount invested","guaranteed access to public equity markets"],a:1,e:"Limited liability caps the owner's downside at the capital contributed. Tax treatment varies widely and is not automatically better. Access to public markets requires a listing, which is a separate step available only to corporations meeting the requirements.",k:{en:"limited liability",fr:"responsabilite limitee"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM03",s:"The principal agent conflict between managers and shareholders is best mitigated by:",o:["a larger board of any composition","an independent board majority and compensation tied to long term value","increasing the dividend payout to zero"],a:1,e:"Independence gives the board the standing to monitor, and long dated incentive pay aligns the horizon. Board size alone changes nothing. Cutting the dividend to zero increases free cash flow inside the firm, which typically worsens the agency problem.",k:{en:"agency conflict",fr:"conflit d'agence"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM04",s:"Days inventory 60, days receivable 45, days payable 30. The cash conversion cycle is:",o:["135 days","75 days","45 days"],a:1,e:"CCC = 60 + 45 - 30 = 75 days. Payables are subtracted because supplier credit finances part of the cycle. Adding all three ignores that the firm is itself using free financing upstream.",k:{en:"cash conversion cycle",fr:"cycle de conversion de tresorerie"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM04",s:"A firm has current assets of 900 including inventory of 400, and current liabilities of 500. Its quick ratio is:",o:["1.80","1.00","0.80"],a:1,e:"Quick ratio strips inventory: (900 - 400) / 500 = 1.00. The current ratio is 1.80. Inventory is excluded because it is the slowest current asset to convert, which matters most precisely when a firm is under stress.",k:{en:"quick ratio",fr:"ratio de liquidite reduite"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM05",s:"A feasibility study costing 40m was completed last year. In the capital budgeting decision for the project it should be:",o:["included in the initial outlay","excluded, because it is a sunk cost","amortised across the project's life"],a:1,e:"Sunk costs are irrecoverable regardless of the decision, so they are irrelevant to incremental analysis. Only incremental after-tax cash flows count. Opportunity costs and externalities must be included even though they are not invoiced.",k:{en:"sunk cost",fr:"cout irrecuperable"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM05",s:"For two mutually exclusive projects with conflicting rankings, NPV is preferred to IRR primarily because:",o:["IRR ignores the time value of money","NPV assumes reinvestment at the cost of capital and measures value added in currency","IRR cannot be computed for uneven cash flows"],a:1,e:"IRR implicitly assumes reinvestment at the IRR itself, which is usually unrealistic. NPV assumes reinvestment at the required rate and directly measures wealth created. IRR does discount cash flows and does handle uneven flows.",k:{en:"reinvestment assumption",fr:"hypothese de reinvestissement"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM05",s:"The main weakness of the payback period as a capital budgeting rule is that it:",o:["ignores cash flows beyond the cut-off date and the time value of money","cannot be applied to projects with uneven cash flows","requires an estimate of the cost of capital"],a:0,e:"Payback stops counting once the outlay is recovered, so it is blind to everything after that point, and the simple version does not discount. Discounted payback fixes only the second flaw. It requires no discount rate at all, which is part of the problem.",k:{en:"payback period",fr:"delai de recuperation"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM06",s:"A firm's pre-tax cost of debt is 9% and its marginal tax rate is 25%. The after-tax cost of debt used in WACC is:",o:["9.00%","6.75%","11.25%"],a:1,e:"After-tax cost of debt = 9% x (1 - 0.25) = 6.75%. Interest is deductible, which is why debt appears cheap in WACC. Use the marginal rate, not the effective rate shown in the accounts.",k:{en:"after-tax cost of debt",fr:"cout de la dette apres impot"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM06",s:"Two firms have identical revenue and operating profit, but Firm A has a far higher fixed cost base. Firm A therefore has:",o:["higher degree of operating leverage and greater sensitivity of EBIT to sales","lower business risk","higher degree of financial leverage"],a:0,e:"Operating leverage rises with the weight of fixed costs, magnifying the effect of any revenue swing on EBIT. That is higher business risk, not lower. Financial leverage concerns the debt structure, which the question does not describe.",k:{en:"degree of operating leverage",fr:"levier d'exploitation"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM06",s:"A company repurchases shares at a price above its book value per share. The immediate effect is:",o:["book value per share falls and EPS rises if the buyback is funded from surplus cash","book value per share rises","EPS falls in all cases"],a:0,e:"Buying back above book value dilutes book value per share while cutting the share count, which lifts EPS provided the earnings forgone on the cash used are smaller than the earnings per share retired. If the buyback is debt funded at a high rate, EPS can fall, so 'in all cases' is wrong.",k:{en:"share repurchase",fr:"rachat d'actions"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM06",s:"Ranking sources of capital from cheapest to most expensive for a typical firm gives:",o:["senior secured debt, subordinated debt, preferred equity, common equity","common equity, preferred equity, debt","preferred equity, common equity, senior debt"],a:0,e:"Cost rises as the claim moves down the priority stack and its cash flow becomes less certain. Common equity is residual and therefore the most expensive. This ordering drives the structuring logic in any layered financing, including PIK and quasi-equity tranches.",k:{en:"capital stack",fr:"structure de financement"}},
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM07",s:"A business that charges a recurring subscription rather than a one-off licence fee will most likely show:",o:["higher revenue volatility and lower customer acquisition cost","lower revenue volatility and greater visibility over future cash flows","identical economics, since total lifetime revenue is the same"],a:1,e:"Recurring revenue smooths the top line and makes forecasting more reliable, which is why subscription businesses command higher multiples. Lifetime revenue may differ substantially because retention, not the pricing label, drives it.",k:{en:"recurring revenue",fr:"revenu recurrent"}},
+
+/* ================= EQUITY ================= */
+{t:"Equity",lm:"Equity/LM08",s:"A share pays a dividend of 200 next year, grows at 4% forever, and investors require 11%. Its intrinsic value is closest to:",o:["1,818","2,857","5,000"],a:1,e:"Gordon growth: V = D1 / (r - g) = 200 / 0.07 = 2,857. Using D0 rather than D1, or forgetting to subtract g, produces the other two. The model breaks down entirely when g approaches r.",k:{en:"Gordon growth model",fr:"modele de Gordon-Shapiro"}},
+{t:"Equity",lm:"Equity/LM01",s:"An investor wants certainty of execution rather than certainty of price. She should place:",o:["a market order","a limit order","a stop limit order"],a:0,e:"A market order guarantees execution but not price. A limit order guarantees the price or better but may never fill. Stop limit orders add a trigger and inherit the limit order's fill risk.",k:{en:"market order",fr:"ordre au marche"}},
+{t:"Equity",lm:"Equity/LM02",s:"In a price weighted index, a share split by a large constituent:",o:["reduces that constituent's influence on the index","increases that constituent's influence","has no effect on the divisor"],a:0,e:"Price weighting gives high priced shares more influence, so halving the price halves the weight, and the divisor is adjusted to keep continuity. Market cap weighting is unaffected by splits. The divisor must change, otherwise the index would jump artificially.",k:{en:"price weighted index",fr:"indice pondere par les cours"}},
+{t:"Equity",lm:"Equity/LM08",s:"The justified forward P/E equals:",o:["payout ratio divided by (r - g)","(1 + g) divided by r","return on equity times the retention ratio"],a:0,e:"Dividing the Gordon model by expected earnings gives P/E1 = payout / (r - g). The third answer is the sustainable growth rate formula, which feeds g but is not itself a multiple.",k:{en:"justified P/E",fr:"PER justifie"}},
+{t:"Equity",lm:"Equity/LM03",s:"A market is semi-strong form efficient. Which strategy is therefore expected to fail?",o:["trading on published financial statements and press releases","trading on private information obtained from an insider","holding a low cost diversified portfolio"],a:0,e:"Semi-strong efficiency means all public information is already in the price, so fundamental analysis of published data generates no abnormal return. Private information still works, which is precisely why acting on it breaches Standard II(A). Passive holding is not a bet on inefficiency.",k:{en:"semi-strong form efficiency",fr:"efficience semi-forte"}},
+{t:"Equity",lm:"Equity/LM08",s:"Enterprise value is best defined as:",o:["market capitalisation plus total assets","market capitalisation plus net debt and minority interest, less associates","market capitalisation less cash"],a:1,e:"EV values the whole operating business regardless of who funds it: equity value plus debt-like claims, minus cash and non operating assets. Adding total assets double counts, and subtracting cash alone omits the debt.",k:{en:"enterprise value",fr:"valeur d'entreprise"}},
+{t:"Equity",lm:"Equity/LM04",s:"A preferred share pays a fixed 150 annually with no maturity. At a required return of 10%, its value is:",o:["1,500","1,650","15,000"],a:0,e:"A perpetuity is payment divided by the required return: 150 / 0.10 = 1,500. There is no growth term because the dividend is fixed. This is the Gordon model with g set to zero.",k:{en:"perpetuity",fr:"rente perpetuelle"}},
+{t:"Equity",lm:"Equity/LM05",s:"A firm's ROE persistently exceeds its cost of equity. Its shares should trade:",o:["below book value","above book value","exactly at book value"],a:1,e:"Earning more on equity than shareholders require creates value, so the price to book ratio exceeds one. Trading below book signals ROE under the cost of equity. Equality holds only when ROE equals the required return.",k:{en:"price to book ratio",fr:"ratio cours sur actif net"}},
+
+/* ================= FIXED INCOME ================= */
+{t:"Fixed Income",lm:"Fixed Income/LM11",s:"Two bonds have identical maturity and yield. The one with the lower coupon will have:",o:["lower Macaulay duration","higher Macaulay duration and greater price sensitivity","the same duration, since maturity is equal"],a:1,e:"A lower coupon pushes more of the present value toward the final principal payment, lengthening the weighted average time to cash flows. Longer duration means greater price sensitivity. Zero coupon bonds have duration equal to maturity, the maximum for a given term.",k:{en:"Macaulay duration",fr:"duration de Macaulay"}},
+{t:"Fixed Income",lm:"Fixed Income/LM12",s:"For a large parallel rise in yields, a bond's actual price fall compared with the estimate from duration alone will be:",o:["larger, because convexity works against the holder","smaller, because positive convexity cushions the decline","identical, since duration is exact"],a:1,e:"Positive convexity means the price yield curve bends away from the duration tangent line, so losses are less bad and gains are better than duration predicts. Duration is a first order approximation, exact only for infinitesimal changes.",k:{en:"convexity",fr:"convexite"}},
+{t:"Fixed Income",lm:"Fixed Income/LM12",s:"As yields fall well below the coupon, a callable bond exhibits:",o:["negative convexity, since the call caps price appreciation","increasing positive convexity","the same behaviour as an equivalent straight bond"],a:0,e:"The issuer will refinance, so the price compresses toward the call price and the price yield curve bends the wrong way. The investor is short an option and is compensated with a higher yield. A putable bond shows the opposite, with a price floor.",k:{en:"negative convexity",fr:"convexite negative"}},
+{t:"Fixed Income",lm:"Fixed Income/LM14",s:"A corporate bond's credit spread widens by 80 basis points while the benchmark yield is unchanged. The bond's price:",o:["falls, since the total required yield has risen","rises, since spread widening signals higher expected return","is unchanged, because the benchmark did not move"],a:0,e:"Total yield equals benchmark plus spread, so a wider spread lifts the discount rate and cuts the price. The approximate loss is modified duration times 0.80%. Spread risk dominates return for investment grade credit over short horizons.",k:{en:"credit spread",fr:"prime de risque de credit"}},
+{t:"Fixed Income",lm:"Fixed Income/LM09",s:"Given one year and two year spot rates of 4% and 5%, the one year forward rate one year from now is closest to:",o:["6.01%","4.50%","5.50%"],a:0,e:"(1.05)^2 = (1.04)(1 + f), so 1 + f = 1.1025 / 1.04 = 1.0601, giving 6.01%. The simple average of 4.5% ignores compounding and is the standard wrong answer. Forward rates exceed the spot when the curve slopes upward.",k:{en:"forward rate",fr:"taux a terme"}},
+{t:"Fixed Income",lm:"Fixed Income/LM07",s:"A bond trades at a discount to par. Which relationship holds?",o:["coupon rate is greater than current yield, which is greater than yield to maturity","coupon rate is less than current yield, which is less than yield to maturity","all three are equal"],a:1,e:"At a discount the ordering runs coupon, current yield, then YTM, ascending, because YTM includes the pull to par gain that current yield ignores. At a premium the ordering reverses. All three coincide only at par.",k:{en:"yield to maturity",fr:"taux de rendement actuariel"}},
+{t:"Fixed Income",lm:"Fixed Income/LM07",s:"An analyst compares a Treasury bill quoted on a bank discount basis with a note quoted on a bond equivalent basis. The discount basis is misleading because it:",o:["annualises using 365 days and the purchase price","uses the face value rather than the purchase price and a 360 day year, understating the true return","includes accrued interest twice"],a:1,e:"Bank discount yield divides by par and uses 360 days, so it understates the real return on the money actually invested. Converting to a bond equivalent yield fixes both. Accrued interest does not arise on a pure discount instrument.",k:{en:"bond equivalent yield",fr:"rendement equivalent obligataire"}},
+{t:"Fixed Income",lm:"Fixed Income/LM03",s:"In a sovereign bond auction on a regional market such as the UEMOA, a multiple price format means each successful bidder pays:",o:["the lowest accepted price","the price it actually bid","the weighted average price of all accepted bids"],a:1,e:"Multiple price, also called American style, fills each bidder at its own bid, which exposes aggressive bidders to the winner's curse. A uniform price, or Dutch, auction fills everyone at the marginal clearing price. The weighted average format is a third variant.",k:{en:"multiple price auction",fr:"adjudication a prix multiples"}},
+{t:"Fixed Income",lm:"Fixed Income/LM08",s:"A floating rate note pays the reference rate plus a fixed quoted margin. If the issuer's credit deteriorates after issuance, the note will trade:",o:["at par, because the coupon resets","below par, since the discount margin demanded now exceeds the quoted margin","above par, since the coupon rises with the reference rate"],a:1,e:"The reset handles interest rate risk but not credit risk. When required compensation rises above the fixed quoted margin, the price falls below par to make up the difference. This gap between quoted and discount margin is the whole point of the concept.",k:{en:"discount margin",fr:"marge actualisee"}},
+{t:"Fixed Income",lm:"Fixed Income/LM16",s:"In corporate credit analysis, the four Cs are capacity, collateral, covenants, and:",o:["cash","character","currency"],a:1,e:"Character covers management quality, track record, and willingness to repay, which is distinct from the ability to repay captured by capacity. Cash and currency matter analytically but are not part of the framework as named.",k:{en:"capacity to repay",fr:"capacite de remboursement"}},
+{t:"Fixed Income",lm:"Fixed Income/LM17",s:"A special purpose entity is used in a securitisation primarily to:",o:["reduce the sponsor's tax bill","isolate the pool of assets from the originator's bankruptcy","increase the originator's reported leverage"],a:1,e:"Bankruptcy remoteness is the structural point: investors take the risk of the asset pool, not of the originator. This usually allows a rating above the originator's own. Securitisation typically reduces reported leverage rather than raising it.",k:{en:"bankruptcy remoteness",fr:"isolement des actifs"}},
+{t:"Fixed Income",lm:"Fixed Income/LM19",s:"Falling mortgage rates expose the holder of a mortgage backed security to:",o:["extension risk, as borrowers repay more slowly","contraction risk, as borrowers refinance and prepay early","no prepayment risk, since payments are scheduled"],a:1,e:"Cheaper refinancing accelerates prepayments, returning principal early exactly when reinvestment rates are low. Rising rates produce the reverse, extension risk. This asymmetry is what gives MBS their negative convexity.",k:{en:"contraction risk",fr:"risque de remboursement anticipe"}},
+
+/* ================= DERIVATIVES ================= */
+{t:"Derivatives",lm:"Derivatives/LM01",s:"The main structural difference between a futures contract and an otherwise identical forward is that the future:",o:["cannot be customised and carries higher counterparty risk","is marked to market daily through a clearing house, which largely removes counterparty risk","never requires delivery"],a:1,e:"Daily settlement of gains and losses through the clearing house is the defining feature, and it is what cuts counterparty risk relative to a bilateral forward. Standardisation is real but secondary. Both can settle physically or in cash depending on contract terms.",k:{en:"mark to market",fr:"valorisation au prix du marche"}},
+{t:"Derivatives",lm:"Derivatives/LM02",s:"An investor is long one futures contract at 100. At settlement the underlying is 92. The payoff is:",o:["a loss of 8 per unit, with downside extending to a settlement price of zero","a loss capped at the initial margin","a gain of 8 per unit"],a:0,e:"A long futures position gains one for one above the entry price and loses one for one below. Margin is a performance bond, not a cap on loss, which is why margin calls exist. A forward commitment has symmetric payoff, unlike an option.",k:{en:"initial margin",fr:"depot de garantie"}},
+{t:"Derivatives",lm:"Derivatives/LM02",s:"The buyer of a credit default swap on a corporate issuer is:",o:["long the issuer's credit risk","short the issuer's credit risk, and gains if the spread widens","hedged against interest rate risk"],a:1,e:"The protection buyer pays a premium and receives compensation on a credit event, so the position gains as credit deteriorates. That is a short credit position. A CDS transfers credit risk only, leaving benchmark interest rate risk untouched.",k:{en:"credit default swap",fr:"couverture de defaillance"}},
+{t:"Derivatives",lm:"Derivatives/LM04",s:"The law of one price in derivatives pricing implies that:",o:["two portfolios with identical future cash flows must trade at the same price today","all derivatives on the same underlying have the same price","arbitrage opportunities persist indefinitely"],a:0,e:"Identical payoffs must carry identical prices, otherwise a riskless profit exists. This replication argument is what allows derivatives to be priced without forecasting the underlying. Arbitrage, by definition, is closed by the traders who exploit it.",k:{en:"law of one price",fr:"loi du prix unique"}},
+{t:"Derivatives",lm:"Derivatives/LM05",s:"An asset spot price is 100, the risk free rate is 5%, and holding it costs 2% a year in storage with no benefits. The one year forward price should be closest to:",o:["103","107","105"],a:1,e:"Cost of carry adds to the forward price: F = 100 x (1 + 0.05 + 0.02) = 107. Benefits such as dividends or a convenience yield subtract instead. Getting the sign of carry backwards is the most common error in this family.",k:{en:"cost of carry",fr:"cout de portage"}},
+{t:"Derivatives",lm:"Derivatives/LM06",s:"Between settlement dates, the value of a futures position to its holder is:",o:["the cumulative gain since the last daily settlement, because prior gains have already been paid out","the full difference between the current price and the original contract price","always zero"],a:0,e:"Daily marking resets the contract value to zero at each settlement, so only the move since the last mark is outstanding. A forward, which is not marked, accumulates the entire move as unrealised value. That difference is the whole practical distinction.",k:{en:"daily settlement",fr:"appel de marge quotidien"}},
+{t:"Derivatives",lm:"Derivatives/LM07",s:"A plain vanilla interest rate swap is economically equivalent to:",o:["a single forward rate agreement","a series of forward rate agreements with staggered settlement dates","a strip of options on the reference rate"],a:1,e:"Each swap settlement replicates an FRA on the corresponding period, so the swap is a portfolio of forwards priced so the initial value is zero. Options are asymmetric and carry a premium, which a swap does not.",k:{en:"interest rate swap",fr:"swap de taux d'interet"}},
+{t:"Derivatives",lm:"Derivatives/LM08",s:"A call with strike 50 on a stock trading at 46 has a premium of 3. Its intrinsic and time value are:",o:["intrinsic 0, time value 3","intrinsic 4, time value negative 1","intrinsic 3, time value 0"],a:0,e:"The call is out of the money, so intrinsic value is zero and the whole premium is time value. Intrinsic value can never be negative because the holder simply does not exercise. Time value decays to zero at expiry.",k:{en:"time value",fr:"valeur temps"}},
+{t:"Derivatives",lm:"Derivatives/LM08",s:"All else equal, an increase in the volatility of the underlying raises the value of:",o:["calls only","both calls and puts","puts only"],a:1,e:"Greater dispersion increases the chance of a large favourable move while the loss stays capped at the premium, so both option types gain value. This asymmetry is the core of option pricing and holds for European and American styles alike.",k:{en:"implied volatility",fr:"volatilite implicite"}},
+{t:"Derivatives",lm:"Derivatives/LM09",s:"Put-call parity for European options on a non dividend paying stock states:",o:["c + X/(1+r)^T = p + S0","c + S0 = p + X/(1+r)^T","c - p = X - S0"],a:0,e:"A call plus a risk free bond maturing at the strike replicates a put plus the share. Any deviation is an arbitrage. Memorise it as fiduciary call equals protective put.",k:{en:"put-call parity",fr:"parite call-put"}},
+{t:"Derivatives",lm:"Derivatives/LM10",s:"In a one period binomial model, the risk neutral probability of an up move is used because it:",o:["reflects the analyst's true forecast of the underlying","allows discounting at the risk free rate without estimating a risk premium","is always equal to 0.5"],a:1,e:"Risk neutral probabilities are pricing weights, not forecasts. They are constructed so the replicating portfolio prices correctly under risk free discounting, which sidesteps the need for any risk premium estimate. They equal 0.5 only by coincidence.",k:{en:"risk neutral probability",fr:"probabilite risque neutre"}},
+
+/* ================= ALTERNATIVES ================= */
+{t:"Alternatives",lm:"Alternatives/LM03",s:"A private equity fund charges 2 and 20 with an 8% hard hurdle. The 20% carried interest is paid:",o:["on all profits once the hurdle is met","only on returns above the 8% preferred return","on committed capital regardless of performance"],a:1,e:"A hard hurdle limits carry to the excess above the preferred return. A soft hurdle with catch-up would let the GP claim carry on the whole profit once the hurdle is cleared, which is why the distinction is worth real money. The management fee, not carry, is charged on committed capital.",k:{en:"hurdle rate",fr:"taux de rendement prioritaire"}},
+{t:"Alternatives",lm:"Alternatives/LM03",s:"The J-curve in private equity describes:",o:["returns that are negative early because of fees and write-downs, then turn positive as exits occur","a linear return profile across the fund's life","the drawdown schedule of committed capital"],a:0,e:"Fees are charged from day one while portfolio companies are still being built, so early net IRR is negative before exits pull it up. The shape concerns returns rather than the capital call schedule, though the two are related.",k:{en:"J-curve",fr:"courbe en J"}},
+{t:"Alternatives",lm:"Alternatives/LM04",s:"A property generates net operating income of 90m and is valued at 1,200m. Its capitalisation rate is:",o:["7.5%","13.3%","0.75%"],a:0,e:"Cap rate = NOI / value = 90 / 1,200 = 7.5%. It is effectively the inverse of a multiple and falls as prices rise. NOI is measured before financing costs and taxes, so leverage does not affect it.",k:{en:"capitalisation rate",fr:"taux de capitalisation"}},
+{t:"Alternatives",lm:"Alternatives/LM04",s:"Compared with a brownfield infrastructure asset, a greenfield project typically offers:",o:["lower risk and immediate cash yield","higher risk with construction and completion exposure, and cash flows deferred until commissioning","identical risk once the concession is signed"],a:1,e:"Greenfield means building from nothing, so the investor carries construction, permitting, and ramp-up risk before any revenue arrives. Brownfield assets are already operating, giving visible cash flow at a lower return. A signed concession removes neither construction nor completion risk.",k:{en:"greenfield project",fr:"projet en site vierge"}},
+{t:"Alternatives",lm:"Alternatives/LM05",s:"A commodity futures market in contango produces, for a long roll strategy:",o:["a positive roll yield","a negative roll yield, since the investor buys higher priced deferred contracts","no roll yield"],a:1,e:"Contango means deferred prices exceed near prices, so rolling forward means selling low and buying high. Backwardation gives the positive roll yield. Total return also includes the spot price change and the collateral yield.",k:{en:"roll yield",fr:"rendement de portage"}},
+{t:"Alternatives",lm:"Alternatives/LM05",s:"The total return on a fully collateralised long commodity futures position comprises:",o:["spot return, roll return, and collateral return","dividend yield and capital gain","coupon income and price appreciation"],a:0,e:"Commodities pay no dividend or coupon. The three components are the change in the spot price, the gain or loss from rolling contracts, and the interest earned on the cash collateral. Ignoring roll return is the classic error in modelling commodity exposure.",k:{en:"collateral return",fr:"rendement du collateral"}},
+{t:"Alternatives",lm:"Alternatives/LM06",s:"A hedge fund lock-up period exists primarily to:",o:["let the manager hold illiquid positions without forced selling to meet redemptions","guarantee investors a minimum return","satisfy a regulatory capital requirement"],a:0,e:"Lock-ups and gates match the liquidity of the fund's liabilities to the liquidity of its assets. They offer no return guarantee and are contractual, not regulatory.",k:{en:"lock-up period",fr:"periode de blocage"}},
+{t:"Alternatives",lm:"Alternatives/LM02",s:"Reported hedge fund index returns are usually biased upward because:",o:["funds that close are removed from the history, creating survivorship bias","managers are required to report gross of fees","indices exclude leveraged funds"],a:0,e:"Survivorship and backfill bias both flatter reported performance: failures disappear and new entrants add their good early history retroactively. Reporting to databases is voluntary, which is the root of the problem.",k:{en:"survivorship bias",fr:"biais du survivant"}},
+
+/* ================= PORTFOLIO MANAGEMENT ================= */
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM02",s:"Combining two assets reduces portfolio standard deviation whenever their correlation is:",o:["exactly 1.0","less than 1.0","greater than zero"],a:1,e:"Any correlation below perfect positive delivers some diversification benefit, and the benefit grows as correlation falls toward negative one. At exactly 1.0 the portfolio standard deviation is just the weighted average, with no gain.",k:{en:"diversification benefit",fr:"gain de diversification"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM03",s:"A stock has a beta of 1.4, the risk free rate is 5%, and the equity risk premium is 6%. Its CAPM required return is:",o:["13.4%","11.0%","15.4%"],a:0,e:"E(R) = 5% + 1.4 x 6% = 13.4%. The common error is multiplying beta by the market return of 11% rather than by the premium, which gives 15.4%.",k:{en:"equity risk premium",fr:"prime de risque actions"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM02",s:"The Sharpe ratio measures:",o:["excess return per unit of total risk, using standard deviation","excess return per unit of systematic risk, using beta","the manager's return relative to a benchmark"],a:0,e:"Sharpe divides excess return by standard deviation, capturing total risk. The Treynor ratio uses beta for systematic risk only. The information ratio measures return relative to a benchmark per unit of tracking error.",k:{en:"Sharpe ratio",fr:"ratio de Sharpe"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM02",s:"Portfolios on the efficient frontier are those that:",o:["offer the highest expected return for a given level of risk","carry the lowest possible standard deviation","have a beta of exactly 1.0"],a:0,e:"The frontier is the set of portfolios that cannot be improved on either axis without giving something up. The single lowest variance portfolio is one point on that frontier, not the whole of it. Beta is irrelevant to the definition.",k:{en:"efficient frontier",fr:"frontiere efficiente"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM02",s:"A more risk averse investor's indifference curves in mean variance space are:",o:["flatter, requiring less extra return per unit of risk","steeper, requiring more extra return per unit of risk","horizontal"],a:1,e:"Higher risk aversion means each extra unit of standard deviation must be paid for with more expected return, so the curve is steeper and the optimal portfolio sits further left on the capital allocation line. A horizontal curve implies indifference to risk.",k:{en:"risk aversion",fr:"aversion au risque"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM03",s:"Adding more securities to a portfolio eliminates:",o:["systematic risk","unsystematic risk, while systematic risk remains","both types of risk"],a:1,e:"Firm specific risk washes out as holdings multiply, but market risk cannot be diversified away and is the only risk the market compensates. This is why beta, not total volatility, drives the required return under CAPM.",k:{en:"unsystematic risk",fr:"risque specifique"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM04",s:"In an investment policy statement, an investor's need to fund a property purchase in eighteen months is classified as:",o:["a return objective","a liquidity constraint","a risk objective"],a:1,e:"Known near term cash needs belong to the constraints section, alongside time horizon, tax, legal, and unique circumstances. Objectives cover only return and risk. Misclassifying a liquidity need as a return objective is a standard exam trap.",k:{en:"liquidity constraint",fr:"contrainte de liquidite"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM04",s:"A pension fund with a thirty year horizon and no near term outflows can most reasonably:",o:["hold a higher allocation to illiquid and volatile assets to capture the risk premium","hold only short dated government paper","match its portfolio to the current year's benefit payments"],a:0,e:"A long horizon and low liquidity needs give the ability to bear risk, which is the capacity side of the risk objective. Holding only short paper wastes that capacity, and matching to a single year's payments ignores the remaining twenty nine.",k:{en:"ability to bear risk",fr:"capacite a supporter le risque"}},
+{t:"Portfolio Mgmt",lm:"Portfolio Mgmt/LM05",s:"An investor holds a losing position rather than realise the loss, while selling winners quickly. This is:",o:["the disposition effect, a behavioural bias","rational tax loss harvesting","evidence of a long time horizon"],a:0,e:"The disposition effect stems from loss aversion and mental accounting: realising a loss makes it feel final. Tax loss harvesting is the opposite behaviour, selling losers deliberately. Nothing here signals a genuine horizon choice.",k:{en:"loss aversion",fr:"aversion aux pertes"}}
+,
+/* ---- coverage fill: every plan module gets at least one item ---- */
+{t:"Corporate Issuers",lm:"Corporate Issuers/LM02",s:"In a company's capital structure, which claimant has the most senior claim on cash flows and the least influence over strategy?",o:["common shareholders","senior secured lenders","preferred shareholders"],a:1,e:"Priority and control move in opposite directions. Senior secured lenders are paid first but their influence is contractual, exercised through covenants rather than votes. Common shareholders are last in line and hold the votes. Preferred equity sits between the two on both dimensions.",k:{en:"claim priority",fr:"rang de creance"}},
+{t:"Fixed Income",lm:"Fixed Income/LM01",s:"A bond indenture is best described as:",o:["the marketing document circulated to investors","the legal contract setting out the issuer's obligations and the bondholders' rights","the rating agency's credit opinion"],a:1,e:"The indenture, or trust deed, is the binding legal agreement covering covenants, collateral, and enforcement. The marketing document is the prospectus or information memorandum. The rating is an opinion from a third party and creates no obligations.",k:{en:"indenture",fr:"contrat d'emission"}},
+{t:"Fixed Income",lm:"Fixed Income/LM02",s:"An amortising bond differs from a bullet bond because it:",o:["repays principal progressively across the life of the loan","pays no coupon until maturity","always carries a floating coupon"],a:0,e:"Amortising structures return principal in instalments, which cuts the average life and the reinvestment exposure at maturity. A bullet repays the whole principal at the end. Coupon type and repayment profile are independent choices.",k:{en:"amortising bond",fr:"emprunt amortissable"}},
+{t:"Fixed Income",lm:"Fixed Income/LM04",s:"Commercial paper is best described as:",o:["long-term secured corporate debt","short-term unsecured corporate borrowing, usually issued at a discount","a bank loan syndicated to institutional investors"],a:1,e:"Commercial paper funds working capital over days to months, is unsecured, and relies on the issuer's short-term rating and on backup credit lines for rollover risk. Long-term secured debt and syndicated loans are separate instruments.",k:{en:"commercial paper",fr:"billet de tresorerie"}},
+{t:"Fixed Income",lm:"Fixed Income/LM05",s:"A sovereign issuing in its own currency rather than in a foreign currency primarily reduces:",o:["credit risk arising from the inability to obtain foreign exchange","inflation risk for the investor","the coupon it must pay"],a:0,e:"Local currency debt can in principle always be serviced, since the sovereign controls the currency, which is why local and foreign currency ratings differ. The investor takes more inflation and currency risk instead, and usually demands a higher coupon rather than a lower one.",k:{en:"local currency debt",fr:"dette en monnaie locale"}},
+{t:"Fixed Income",lm:"Fixed Income/LM06",s:"A three year annual bond has a 6% coupon and a required yield of 6%. Its price is:",o:["above par","at par","below par"],a:1,e:"When the coupon equals the required yield the bond prices at par, whatever the maturity. Above the required yield it trades at a premium, below it at a discount. This anchor lets you eliminate two options instantly on price questions.",k:{en:"par value",fr:"valeur nominale"}},
+{t:"Fixed Income",lm:"Fixed Income/LM10",s:"An investor's holding period exactly equals the bond's Macaulay duration. Following a one-off parallel shift in yields, the investor's realised return is:",o:["substantially reduced","largely immunised, since the price effect and the reinvestment effect offset","increased regardless of the direction of the shift"],a:1,e:"Duration matching balances price risk against reinvestment risk, which is the foundation of immunisation. Shorter horizons leave price risk dominant, longer horizons leave reinvestment risk dominant. The offset is exact only for a single small parallel shift.",k:{en:"immunisation",fr:"immunisation"}},
+{t:"Fixed Income",lm:"Fixed Income/LM13",s:"Effective duration rather than modified duration should be used when a bond:",o:["pays a fixed annual coupon with no options","contains an embedded option, so its cash flows change with yields","is denominated in a foreign currency"],a:1,e:"Modified duration assumes the cash flows are fixed. Once a call, put, or prepayment feature is present the cash flows themselves move with rates, so effective duration, which reprices under shifted curves, is the correct measure. Currency of issue is irrelevant to the choice.",k:{en:"effective duration",fr:"duration effective"}},
+{t:"Fixed Income",lm:"Fixed Income/LM15",s:"In analysing a sovereign's credit quality, the most direct measure of its ability to service foreign currency debt is:",o:["the ratio of debt to GDP","foreign exchange reserves relative to short-term external debt","the domestic savings rate"],a:1,e:"Foreign currency default is a liquidity event: the sovereign runs out of reserves before it runs out of solvency. Debt to GDP measures the burden but not the immediate capacity to pay in hard currency. The savings rate is a slower structural factor.",k:{en:"foreign exchange reserves",fr:"reserves de change"}},
+{t:"Fixed Income",lm:"Fixed Income/LM18",s:"In an asset-backed security, credit tranching means that:",o:["losses on the collateral pool are absorbed first by the junior tranches","principal is repaid to all tranches at the same rate","each tranche holds a separate pool of assets"],a:0,e:"Subordination allocates losses from the bottom of the stack upward, which is what lets the senior tranche carry a higher rating than the pool. Sequential repayment of principal is time tranching, a separate mechanism. All tranches are backed by the same pool.",k:{en:"credit tranching",fr:"subordination des tranches"}},
+{t:"Derivatives",lm:"Derivatives/LM03",s:"A manufacturer buys futures on a raw material it consumes. The main risk it accepts in exchange for price certainty is:",o:["unlimited loss on the physical inventory","forgoing the benefit if the input price falls","counterparty default by the exchange"],a:1,e:"A forward commitment locks the price in both directions, so the hedger gives up the favourable move. Options preserve the upside at the cost of a premium. Exchange default risk is largely removed by the clearing house and daily margining.",k:{en:"hedging cost",fr:"cout de couverture"}}
+];
+
+/* ---------- 13 WEEK PLAN: 3 Aug to 1 Nov 2026 ---------- */
+/* Only the 69 learning modules that are UNCHANGED in the 2027 curriculum.
+   Quant, Equity and Ethics are deliberately excluded: those 24 LMs are
+   restructured for 2027, so studying them on 2024 notes is work to redo. */
+var PLAN=[
+{w:1, from:"2026-08-03", to:"2026-08-09", topic:"FSA", lms:["LM01","LM02","LM03"], note:"Start with the framework and the two statements you already know. Fast week, builds the habit."},
+{w:2, from:"2026-08-10", to:"2026-08-16", topic:"FSA", lms:["LM04","LM05","LM06"], note:"Cash flow statements and inventories. This is where SYSCOHADA training misleads you. Slow down."},
+{w:3, from:"2026-08-17", to:"2026-08-23", topic:"FSA", lms:["LM07","LM08","LM09"], note:"Long-term assets, long-term liabilities, income taxes. Deferred tax is the highest failure rate topic in the block."},
+{w:4, from:"2026-08-24", to:"2026-08-30", topic:"FSA", lms:["LM10","LM11","LM12"], note:"Reporting quality, ratios, modelling. Closest to your day job. Use it to consolidate the first three weeks."},
+{w:5, from:"2026-08-31", to:"2026-09-06", topic:"Corporate Issuers", lms:["LM01","LM02","LM03","LM04"], note:"Your strongest block. Push through fast and bank the time for Derivatives later."},
+{w:6, from:"2026-09-07", to:"2026-09-13", topic:"Corporate Issuers", lms:["LM05","LM06","LM07"], note:"Capital allocation and capital structure. You do this at OBARA. Test yourself rather than read."},
+{w:7, from:"2026-09-14", to:"2026-09-20", topic:"Fixed Income", lms:["LM01","LM02","LM03","LM04","LM05"], note:"Instruments, cash flows, issuance, corporate and government markets. Your SG background covers most of this."},
+{w:8, from:"2026-09-21", to:"2026-09-27", topic:"Fixed Income", lms:["LM06","LM07","LM08","LM09"], note:"Valuation, yield measures, floating rate, term structure. Forward rates need real practice, not reading."},
+{w:9, from:"2026-09-28", to:"2026-10-04", topic:"Fixed Income", lms:["LM10","LM11","LM12","LM13"], note:"Interest rate risk, duration, convexity. Highest question density of the whole block."},
+{w:10, from:"2026-10-05", to:"2026-10-11", topic:"Fixed Income", lms:["LM14","LM15","LM16","LM17","LM18","LM19"], note:"Credit risk and securitisation. Register for the May 2027 window this week if the early rate is still open."},
+{w:11, from:"2026-10-12", to:"2026-10-18", topic:"Derivatives", lms:["LM01","LM02","LM03","LM04","LM05"], note:"Your weakest block. Do not read ahead. Finish each module with questions before moving on."},
+{w:12, from:"2026-10-19", to:"2026-10-25", topic:"Derivatives", lms:["LM06","LM07","LM08","LM09","LM10"], note:"Pricing and valuation. Put-call parity and the binomial model carry more marks than their page count suggests."},
+{w:13, from:"2026-10-26", to:"2026-11-01", topic:"Review", lms:[], note:"No new material. Redraw every question you got wrong. Confirm your registration. Then order the 2027 material for Quant, Equities and Ethics."}
+];
+
+/* ---------- FRENCH TO ENGLISH TERMINOLOGY ---------- */
+var TERMS=[
+{fr:"Actualiser",en:"To discount",n:"We discount the cash flows at 11%.",x:"to update"},
+{fr:"Chiffre d'affaires",en:"Revenue",n:"Revenue grew 14% year on year.",x:"business figure"},
+{fr:"Résultat net",en:"Net income",n:"Net income margin held at 8%.",x:"net result"},
+{fr:"Capitaux propres",en:"Shareholders' equity",n:"Equity stood at 4.2bn at year end.",x:"clean capital"},
+{fr:"Excédent brut d'exploitation",en:"EBITDA (closest equivalent)",n:"EBITDA of 1.1bn implies a 3.8x multiple.",x:"gross operating surplus"},
+{fr:"Besoin en fonds de roulement",en:"Working capital requirement",n:"The working capital requirement absorbs 60 days of revenue.",x:"need in rolling funds"},
+{fr:"Fonds de roulement",en:"Net working capital",n:"Net working capital turned negative in 2024.",x:"rolling fund"},
+{fr:"Trésorerie nette",en:"Net cash position",n:"Net cash position of 320m before the drawdown.",x:"net treasury"},
+{fr:"Dotation aux amortissements",en:"Depreciation and amortisation expense",n:"Add back D&A of 210m.",x:"amortisation endowment"},
+{fr:"Créances clients",en:"Trade receivables",n:"Trade receivables represent 45 days of sales.",x:"client credits"},
+{fr:"Dettes fournisseurs",en:"Trade payables",n:"Trade payables stretched to 90 days.",x:"supplier debts"},
+{fr:"Compte de résultat",en:"Income statement",n:"See the income statement on page 4.",x:"result account"},
+{fr:"Bilan",en:"Balance sheet",n:"The balance sheet carries 12bn of assets.",x:"balance"},
+{fr:"Charges",en:"Expenses or costs",n:"Operating expenses rose 6%.",x:"charges"},
+{fr:"Produits",en:"Income or revenue items",n:"Other income of 40m is non recurring.",x:"products"},
+{fr:"Exercice comptable",en:"Financial year",n:"For the financial year ended 31 December.",x:"exercise"},
+{fr:"Emprunt obligataire",en:"Bond issue",n:"A 200bn bond issue was placed in March.",x:"obligatory loan"},
+{fr:"Obligation",en:"Bond",n:"The bond pays a 6.5% coupon.",x:"obligation"},
+{fr:"Action",en:"Share or stock",n:"The share trades at 8x earnings.",x:"action"},
+{fr:"Titre",en:"Security",n:"The security is listed on the BRVM.",x:"title"},
+{fr:"Placement",en:"Investment or placement",n:"The placement was covered 2.4 times.",x:"placing"},
+{fr:"Rentabilité",en:"Profitability or return",n:"Return on capital employed reached 19%.",x:"rentability"},
+{fr:"Rendement",en:"Yield or return",n:"The dividend yield is 5.2%.",x:"rendment"},
+{fr:"Effet de levier",en:"Leverage effect or gearing",n:"Gearing amplified ROE by 400 basis points.",x:"lever effect"},
+{fr:"Endettement net",en:"Net debt",n:"Net debt to EBITDA sits at 2.8x.",x:"net indebtment"},
+{fr:"Capacité d'autofinancement",en:"Operating cash generation",n:"Operating cash generation covers debt service 1.4 times.",x:"self financing capacity"},
+{fr:"Taux d'actualisation",en:"Discount rate",n:"We used a 12% discount rate.",x:"actualisation rate"},
+{fr:"Valeur actuelle nette",en:"Net present value",n:"NPV of 15.5m at the base case.",x:"net actual value"},
+{fr:"Taux de rendement interne",en:"Internal rate of return",n:"Equity IRR of 38% over ten years.",x:"internal yield rate"},
+{fr:"Flux de trésorerie disponible",en:"Free cash flow",n:"Unlevered free cash flow turns positive in year 3.",x:"available treasury flow"},
+{fr:"Échéancier",en:"Repayment schedule",n:"The repayment schedule runs semi-annually.",x:"deadline calendar"},
+{fr:"Tirage",en:"Drawdown",n:"First drawdown is expected in Q2.",x:"drawing"},
+{fr:"Décaissement",en:"Cash outflow or disbursement",n:"Capex disbursement of 4m in year 1.",x:"decashment"},
+{fr:"Encaissement",en:"Cash inflow or collection",n:"Collections improved after the new terms.",x:"encashment"},
+{fr:"Nantissement",en:"Pledge",n:"Shares were pledged in favour of the lenders.",x:"pawning"},
+{fr:"Sûreté",en:"Security interest or collateral",n:"Security is granted over the plant and equipment.",x:"surety"},
+{fr:"Caution",en:"Guarantee",n:"The parent provided a guarantee.",x:"caution"},
+{fr:"Convention de crédit",en:"Facility agreement",n:"The facility agreement was signed in June.",x:"credit convention"},
+{fr:"Levée de fonds",en:"Fundraising",n:"The fundraising closed at 30m.",x:"fund lifting"},
+{fr:"Augmentation de capital",en:"Capital increase or equity raise",n:"A 5m equity raise diluted existing holders.",x:"capital augmentation"},
+{fr:"Compte courant d'associé",en:"Shareholder loan",n:"The shareholder loan is subordinated.",x:"associate current account"},
+{fr:"Introduction en bourse",en:"Initial public offering",n:"The IPO priced at the top of the range.",x:"stock introduction"},
+{fr:"Décote",en:"Discount",n:"It trades at a 20% discount to peers.",x:"decote"},
+{fr:"Surcote",en:"Premium",n:"A control premium of 25% was paid.",x:"surcote"},
+{fr:"Cours de bourse",en:"Share price",n:"The share price closed at 8,900.",x:"stock course"},
+{fr:"Adjudication",en:"Auction",n:"The auction was 1.8 times covered.",x:"adjudication"},
+{fr:"Souscription",en:"Subscription",n:"Subscription closed early.",x:"souscription"},
+{fr:"Prise ferme",en:"Firm underwriting",n:"The banks agreed a firm underwriting.",x:"firm taking"},
+{fr:"Chef de file",en:"Lead arranger or bookrunner",n:"We acted as lead arranger.",x:"file chief"},
+{fr:"Note d'information",en:"Information memorandum",n:"The information memorandum went out on Monday.",x:"information note"},
+{fr:"Commissaire aux comptes",en:"Statutory auditor",n:"The statutory auditor issued an unqualified opinion.",x:"account commissioner"},
+{fr:"Conseil d'administration",en:"Board of directors",n:"The board meets quarterly.",x:"administration council"},
+{fr:"Provision pour dépréciation",en:"Impairment allowance",n:"An impairment allowance of 300m was booked.",x:"depreciation provision"},
+{fr:"Immobilisation",en:"Fixed asset",n:"Fixed assets net of depreciation total 6bn.",x:"immobilisation"},
+{fr:"Rapprochement bancaire",en:"Bank reconciliation",n:"The bank reconciliation cleared two items.",x:"bank rapprochement"}
+];
+
+/* ---------- GRAMMAR: francophone errors in finance English ---------- */
+var GRAMMAR=[
+{id:"tenses", t:"Present perfect vs past simple", r:"French passé composé maps to BOTH English tenses. Use the past simple with a finished time marker (yesterday, in 2024, last quarter). Use the present perfect when the period is still open or the time is unstated.",
+ ex:[["We have closed the deal last week.","We closed the deal last week."],["We closed three deals this year so far.","We have closed three deals this year so far."],["I work at OBARA since May.","I have worked at OBARA since May."]]},
+{id:"sincefor", t:"Since and for", r:"Since points to a start date. For measures a duration. Both take the present perfect, never the present simple.",
+ ex:[["I am here since March.","I have been here since March."],["I work on this model since two weeks.","I have been working on this model for two weeks."]]},
+{id:"uncount", t:"Uncountable nouns", r:"Information, advice, feedback, research, evidence, equipment, software and staff have no plural in English. Use a piece of, or rephrase.",
+ ex:[["I sent you the informations.","I sent you the information."],["Thanks for your advices.","Thanks for your advice."],["We collected several feedbacks.","We collected several comments."],["Our researches show...","Our research shows..."]]},
+{id:"falsefriends", t:"False friends that cost you credibility", r:"These are the words that mark you out immediately in a meeting.",
+ ex:[["Actually we are working on three deals.","Currently we are working on three deals."],["Eventually we will sign, but nothing is agreed yet.","We may sign, but nothing is agreed yet."],["I assisted to the meeting.","I attended the meeting."],["We achieved the model yesterday.","We finished the model yesterday."],["I demand a copy of the IM.","I am requesting a copy of the IM."],["He is very sensible about the price.","He is very sensitive about the price."],["The results deceived the market.","The results disappointed the market."],["It is an interesting opportunity of investment.","It is an interesting investment opportunity."],["The auditor gave a qualified opinion, which is excellent news.","The auditor gave an unqualified opinion, which is the clean result."]]},
+{id:"articles", t:"Articles with abstract and plural nouns", r:"English drops the before general or abstract nouns. French keeps it. This is the single most frequent giveaway in written French English.",
+ ex:[["The inflation is falling.","Inflation is falling."],["The interest rates rose.","Interest rates rose."],["I work in the finance.","I work in finance."],["The private equity is growing in Africa.","Private equity is growing in Africa."]]},
+{id:"preps", t:"Verb and noun prepositions", r:"Prepositions do not translate. Learn them attached to the word.",
+ ex:[["We invest on infrastructure.","We invest in infrastructure."],["It depends of the covenant.","It depends on the covenant."],["This resulted to a downgrade.","This resulted in a downgrade."],["The deck consists in three parts.","The deck consists of three parts."],["We are looking to a new opportunity.","We are looking at a new opportunity."],["We discussed about the terms.","We discussed the terms."],["He is responsible of the model.","He is responsible for the model."]]},
+{id:"gerund", t:"Gerund after prepositions", r:"After a preposition English uses the -ing form, never the infinitive.",
+ ex:[["Before to sign, review the covenants.","Before signing, review the covenants."],["We are interested to invest.","We are interested in investing."],["Thank you for send me the file.","Thank you for sending me the file."],["Instead of to increase the debt...","Instead of increasing the debt..."]]},
+{id:"adverbs", t:"Adverb placement", r:"Mid-position adverbs of frequency go before the main verb but after to be. They do not sit between verb and object.",
+ ex:[["We close usually in June.","We usually close in June."],["I check always the sources.","I always check the sources."],["He is late often.","He is often late."]]},
+{id:"conditionals", t:"Conditionals for deal talk", r:"Type 1 for real possibilities, type 2 for hypotheticals. Never put will in the if clause.",
+ ex:[["If the DSCR will fall below 1.2, we breach.","If the DSCR falls below 1.2, we breach."],["If we would have more equity, the IRR would drop.","If we had more equity, the IRR would drop."],["If we would close today, we would save 200 basis points.","If we closed today, we would save 200 basis points."]]},
+{id:"numbers", t:"Talking about numbers", r:"The three patterns analysts use constantly. Get these automatic.",
+ ex:[["The margin increased of 200 basis points.","The margin increased by 200 basis points."],["Revenue increased at 12m.","Revenue increased to 12m."],["We booked a 5% of increase.","We booked a 5% increase."],["Revenue is the double of last year.","Revenue is twice last year's level."],["It represents the 30% of the total.","It accounts for 30% of the total."]]},
+{id:"reported", t:"Reported speech in minutes and memos", r:"Shift the tense back one step when the reporting verb is past. This is what makes meeting notes read professionally.",
+ ex:[["He said the model is wrong.","He said the model was wrong."],["The CEO confirmed they will sign.","The CEO confirmed they would sign."],["She asked what is the IRR.","She asked what the IRR was."]]},
+{id:"hedging", t:"Hedging like an analyst", r:"Overstated certainty destroys credibility faster than a modelling error. Learn the ladder.",
+ ex:[["The stock will rise.","The stock is likely to rise."],["This is sure to happen.","This is likely to happen, in our view."],["It is impossible that they default.","A default appears unlikely on current metrics."],["I think it is good.","On balance the risk reward looks favourable."]]},
+{id:"register", t:"Register in emails", r:"French business French is more formal than English business English. Direct is not rude in English.",
+ ex:[["I would be grateful if you could have the kindness to send me the file.","Could you send me the file?"],["Please find enclosed herewith the model.","I have attached the model."],["Do not hesitate to revert to me.","Let me know if you have any questions."],["Please receive my distinguished salutations.","Best regards,"]]},
+{id:"punct", t:"Punctuation and capitals", r:"English typography differs from French. These are silent errors that mark a document as translated.",
+ ex:[["The question is : what is the exit multiple ?","The question is: what is the exit multiple?"],["The plant cost 12 000 000 euros.","The plant cost 12,000,000 euros."],["We signed on monday in january.","We signed on Monday in January."],["The Company decided to raise equity.","The company decided to raise equity."]]}
+];
+
+/* ---------- SPEAKING PROMPTS ---------- */
+var SPEAK=[
+{c:"Technical", q:"Walk me through a discounted cash flow valuation, from revenue to equity value.", k:["forecast unlevered free cash flow","discount at the weighted average cost of capital","terminal value using perpetuity growth or an exit multiple","subtract net debt to reach equity value"], g:"hedging"},
+{c:"Technical", q:"How do you get from EBITDA to unlevered free cash flow?", k:["subtract cash taxes on EBIT","add back depreciation and amortisation","subtract capital expenditure","subtract the increase in working capital"], g:"numbers"},
+{c:"Technical", q:"Explain the debt service coverage ratio to a lender who has never seen your model.", k:["cash flow available for debt service","divided by principal and interest due","a ratio below one means the project cannot pay","lenders usually require a cushion above 1.2 times"], g:"hedging"},
+{c:"Technical", q:"Why does a lower coupon bond have a higher duration than a higher coupon bond of the same maturity?", k:["more of the present value sits in the final principal payment","the weighted average time to cash flows lengthens","so the price is more sensitive to a yield change"], g:"preps"},
+{c:"Technical", q:"What is WACC, and name one situation where you should not use it.", k:["blended cost of debt and equity weighted by market values","do not use it when the capital structure changes materially over the forecast","do not use it to discount cash flows with a different risk profile"], g:"articles"},
+{c:"Technical", q:"What is the difference between project IRR and equity IRR?", k:["project IRR is unlevered, before financing","equity IRR is after debt service, to the sponsor","leverage raises equity IRR when the project return exceeds the cost of debt"], g:"numbers"},
+{c:"Technical", q:"Explain why working capital consumes cash even when a company is profitable.", k:["receivables and inventory grow with revenue","cash is committed before customers pay","fast growth can produce profit and a cash deficit at the same time"], g:"tenses"},
+{c:"Technical", q:"Explain contango and what it does to a long commodity position.", k:["deferred contracts trade above near contracts","rolling means selling low and buying high","this produces a negative roll yield"], g:"articles"},
+{c:"Technical", q:"What makes a project finance transaction bankable?", k:["contracted or highly predictable revenue","an experienced sponsor with equity at risk","allocation of construction and operating risk to the party best able to bear it","coverage ratios with headroom under a downside case"], g:"hedging"},
+{c:"Technical", q:"Walk me through how you build a debt schedule in a model.", k:["opening balance, drawdowns, scheduled repayment, closing balance","interest on the average or the opening balance","a cash sweep if the structure has one","circularity handled with an iterative calculation or a switch"], g:"gerund"},
+{c:"Technical", q:"How would you value a bank differently from an industrial company?", k:["debt is raw material, not financing, so enterprise value does not apply","value the equity directly","dividend discount or price to book against return on equity","regulatory capital is a binding constraint"], g:"falsefriends"},
+{c:"Technical", q:"A client says your model is too optimistic. How do you respond?", k:["ask which assumption specifically","show the sensitivity table around that driver","state the downside case explicitly","separate what is judgement from what is arithmetic"], g:"hedging"},
+
+{c:"Interview", q:"Tell me about yourself in ninety seconds.", k:["one line on where you are now","the sell-side to buy-side arc","one concrete deal with a number attached","what you are looking for next"], g:"tenses"},
+{c:"Interview", q:"Walk me through your CV.", k:["chronological, not exhaustive","one sentence per role on what you actually produced","end on why this role follows logically"], g:"tenses"},
+{c:"Interview", q:"Why investment management rather than corporate finance?", k:["you own a view rather than execute a mandate","the feedback loop is the market, not the client","reference something you have actually analysed"], g:"register"},
+{c:"Interview", q:"Tell me about a deal you worked on and what you personally did.", k:["set the context in one sentence","state your specific contribution, not the team's","give a number","say what you would do differently"], g:"tenses"},
+{c:"Interview", q:"Tell me about a time you found an error in a model.", k:["what the error was and how you spotted it","how you raised it","what changed as a result","what you now check by default"], g:"reported"},
+{c:"Interview", q:"Why are you doing the CFA?", k:["the specific gap it fills for you","how it connects to the buy-side move","be concrete, avoid the generic answer about rigour"], g:"hedging"},
+{c:"Interview", q:"What is your greatest weakness, and what are you doing about it?", k:["name something real and professionally survivable","show the corrective action already underway","one sentence of evidence"], g:"register"},
+{c:"Interview", q:"Where do you see yourself in five years?", k:["a role, not a title","a market or asset class","one thing you will have built by then"], g:"conditionals"},
+
+{c:"Conversation", q:"Describe the BRVM to a foreign investor who has never heard of it.", k:["regional exchange serving eight UEMOA countries","dominated by a small number of large caps","liquidity is the binding constraint","the sovereign bond market is more active than equities"], g:"articles"},
+{c:"Conversation", q:"Explain to a friend outside finance what you actually do all day.", k:["plain words, no jargon","one concrete example","why it matters to someone"], g:"register"},
+{c:"Conversation", q:"Pitch one listed West African stock in two minutes.", k:["what the business does","why the market is mispricing it","the one thing that would prove you wrong","your target and time horizon"], g:"hedging"},
+{c:"Conversation", q:"Explain how a sovereign bond auction works in the UEMOA.", k:["the treasury announces the amount and maturity","primary dealers bid price and quantity","allocation runs from the best bid down","the cover ratio signals demand"], g:"numbers"},
+{c:"Conversation", q:"Someone tells you Africa is too risky to invest in. Respond.", k:["separate country risk from company risk","give a counterexample with a number","concede the real constraint, usually liquidity or exit","avoid defensiveness"], g:"hedging"},
+{c:"Conversation", q:"Explain what a fertiliser plant project needs before a lender will commit.", k:["offtake agreements covering the debt tenor","EPC contract with a completion guarantee","feedstock supply secured","coverage ratios that hold under a downside case"], g:"preps"}
+];
+
+/* Written for this app, not scraped. Blunt on purpose. */
+var QUOTES=[
+"The pain of discipline weighs grams. The pain of regret weighs years.",
+"Forty five percent pass. The other fifty five also thought they had time.",
+"You are not behind. You are exactly as far as the hours you logged.",
+"Reading feels like progress. Questions are progress.",
+"Two hours tonight, or a second registration fee next year.",
+"Your accounting degree is a head start, not a pass. Candidates with finance degrees fail Level 1 more often.",
+"Nobody in the interview will ask how tired you were.",
+"The exam does not care that you closed a deal this week.",
+"Ethics is the heaviest block and the one everyone leaves for last. Do not.",
+"Sixteen questions a day is four hundred and eighty by exam week.",
+"Motivation gets you to the desk twice. A schedule gets you there a hundred times.",
+"The gap between knowing it and answering it in ninety seconds is where people fail.",
+"Every module you skip now is a module you will meet under a timer in May.",
+"You already did the hard part once. You learned SYSCOHADA from nothing.",
+"An hour lost is not recovered. It is only borrowed from a week you will need.",
+"Do the block you are worst at first. Comfort is not study.",
+"Nobody passes on the questions they found easy.",
+"A wrong answer you understand is worth more than three right answers you guessed.",
+"Consistency beats intensity. Ten hours a week for six months beats a heroic January.",
+"You are competing against your own excuses, not against other candidates.",
+"The charter takes years. Today only asks for one session.",
+"Read the explanation for the questions you got right too. That is where the surprises hide.",
+"If you can explain it in English out loud, you know it. If not, you recognise it.",
+"Fatigue is information, not a verdict. Shorten the session, do not skip it.",
+"The candidate who fails is rarely the one who worked less. It is the one who worked late.",
+"Boredom is the price. Pay it in August so you do not pay panic in April.",
+"Abidjan to a top school runs through a piece of paper you have to earn twice over.",
+"Show up tired. Showing up is the whole method."
+];
+var QRESULT={
+ low:["That score is data, not a verdict. Redo the misses now, while they still sting.",
+      "Below half. Go back to the reading before you draw another set.",
+      "This is the set that teaches you something. The good ones only confirm."],
+ mid:["Passing zone is seventy. You are close enough to be dangerous to yourself.",
+      "Solid, not safe. The gap is usually one weak block dragging the rest.",
+      "Better than most first passes. Now do it again under the clock."],
+ high:["That is the level you need to hold in May, not reach once in August.",
+       "Good. Now check the ones you got right for the wrong reason.",
+       "Hold this and the exam becomes an administrative formality."]
+};
+
+
+/* ================= CONSTANTS ================= */
+var EXAM=new Date("2027-05-17T00:00:00"), PLAN_END=new Date("2026-11-01T23:59:59");
+var TARGET_HOURS=300, PHASE1_HOURS=120, PACE=90, MASTERY=70;
+var WEIGHTS={"Ethics":17,"Quant":7,"Economics":7,"FSA":13,"Corporate Issuers":7,
+  "Equity":13,"Fixed Income":13,"Derivatives":6,"Alternatives":8,"Portfolio Mgmt":10};
+var FOLDER="Study Notes";
+var LMI={}; LMS.forEach(function(r){LMI[r[0]+"/"+r[1]]={topic:r[0],code:r[1],title:r[2],pages:r[3],path:r[4],st:r[5]};});
+var GI={}; GRAMMAR.forEach(function(g){GI[g.id]=g;});
+var GPAIRS=[]; GRAMMAR.forEach(function(g){g.ex.forEach(function(p){GPAIRS.push({id:g.id,bad:p[0],good:p[1]});});});
+var QBYLM={}; Q.forEach(function(q,i){(QBYLM[q.lm]=QBYLM[q.lm]||[]).push(i);});
+var PLAN_KEYS=[]; PLAN.forEach(function(p){p.lms.forEach(function(c){PLAN_KEYS.push(p.topic+"/"+c);});});
+
+/* ================= STORE ================= */
+var S={qs:{},flags:{},topic:{},hours:[],done:0,lmDone:{},key:"",speakDone:0,sets:[],
+       gram:{seen:0,right:0},tbox:{},mocks:[],gh:"",gistId:"",syncedAt:0};
+var STORAGE_OK=true;
+(function(){try{localStorage.setItem("tally.probe","1");
+  STORAGE_OK=localStorage.getItem("tally.probe")==="1";localStorage.removeItem("tally.probe");}
+  catch(e){STORAGE_OK=false;}})();
+function load(){try{var r=localStorage.getItem("tally.v4");if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}}
+function save(){try{localStorage.setItem("tally.v4",JSON.stringify(S));}catch(e){}}
+load();
+/* ---------- local PDF vault (IndexedDB, never leaves the device) ---------- */
+function idbOpen(){return new Promise(function(res,rej){
+  var r=indexedDB.open("tallyNotes",1);
+  r.onupgradeneeded=function(){r.result.createObjectStore("pdf");};
+  r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+function idbPut(k,v){return idbOpen().then(function(db){return new Promise(function(res,rej){
+  var tx=db.transaction("pdf","readwrite");tx.objectStore("pdf").put(v,k);
+  tx.oncomplete=function(){res();};tx.onerror=function(){rej(tx.error);};});});}
+function idbKeys(){return idbOpen().then(function(db){return new Promise(function(res,rej){
+  var q=db.transaction("pdf","readonly").objectStore("pdf").getAllKeys();
+  q.onsuccess=function(){res(q.result||[]);};q.onerror=function(){rej(q.error);};});});}
+function idbClear(){return idbOpen().then(function(db){return new Promise(function(res){
+  var tx=db.transaction("pdf","readwrite");tx.objectStore("pdf").clear();tx.oncomplete=function(){res();};});});}
+var NOTES={};
+function refreshNotes(){return idbKeys().then(function(ks){NOTES={};ks.forEach(function(k){NOTES[k]=1;});return ks.length;});}
+function noteName(path){return path.split("/").pop();}
+function noteHref(path){
+  var n=noteName(path);
+  return NOTES[n] ? "./notes/"+encodeURIComponent(n) : lmHref(path);
+}
+function notesCount(){return Object.keys(NOTES).length;}
+
+/* ---------- optional cloud sync through a private GitHub gist ---------- */
+function ghHeaders(){return {"Authorization":"Bearer "+S.gh,"Accept":"application/vnd.github+json","Content-Type":"application/json"};}
+async function gistPush(){
+  if(!S.gh)throw new Error("no token");
+  var body={description:"Tally CFA progress",public:false,
+    files:{"tally-progress.json":{content:stateBlob()}}};
+  var url="https://api.github.com/gists"+(S.gistId?"/"+S.gistId:"");
+  var r=await fetch(url,{method:S.gistId?"PATCH":"POST",headers:ghHeaders(),body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  var j=await r.json(); S.gistId=j.id; S.syncedAt=Date.now(); save(); return j.id;
+}
+async function gistPull(){
+  if(!S.gh||!S.gistId)throw new Error("nothing to pull");
+  var r=await fetch("https://api.github.com/gists/"+S.gistId,{headers:ghHeaders()});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  var j=await r.json(),f=j.files&&j.files["tally-progress.json"];
+  if(!f)throw new Error("no progress file in that gist");
+  var o=parseState(f.content); if(!o)throw new Error("unreadable");
+  mergeState(o); S.syncedAt=Date.now(); save(); return true;
+}
+function autoPush(){
+  if(!S.gh||!navigator.onLine)return;
+  gistPush().catch(function(){});
+}
+function stateBlob(){S.v=6;S.saved=Date.now();return JSON.stringify(S);}
+function exportState(){return btoa(unescape(encodeURIComponent(stateBlob())));}
+function parseState(str){
+  str=String(str||"").trim(); if(!str)return null;
+  var o=null;
+  try{o=JSON.parse(str);}catch(e){
+    try{o=JSON.parse(decodeURIComponent(escape(atob(str))));}catch(e2){return null;}}
+  return (o&&typeof o==="object"&&("qs" in o))?o:null;
+}
+/* Monotone merge: safe to run the same backup twice, nothing is double counted. */
+function mergeState(o){
+  Object.keys(o.qs||{}).forEach(function(k){
+    var a=S.qs[k],b=o.qs[k];
+    if(!a){S.qs[k]=b;return;}
+    S.qs[k]={s:Math.max(a.s||0,b.s||0),r:Math.max(a.r||0,b.r||0),
+             last:(b.t||0)>(a.t||0)?b.last:a.last,t:Math.max(a.t||0,b.t||0)};});
+  Object.keys(o.flags||{}).forEach(function(k){if(o.flags[k])S.flags[k]=true;});
+  Object.keys(o.lmDone||{}).forEach(function(k){if(o.lmDone[k])S.lmDone[k]=true;});
+  Object.keys(o.tbox||{}).forEach(function(k){S.tbox[k]=Math.max(S.tbox[k]||0,o.tbox[k]||0);});
+  var seen={};
+  S.hours.concat(o.hours||[]).forEach(function(h){if(h&&h.d)seen[h.d]=h;});
+  S.hours=Object.keys(seen).map(function(k){return seen[k];}).sort(function(a,b){return a.d-b.d;});
+  var ss={};
+  S.sets.concat(o.sets||[]).forEach(function(x){if(x&&x.d)ss[x.d]=x;});
+  S.sets=Object.keys(ss).map(function(k){return ss[k];}).sort(function(a,b){return a.d-b.d;}).slice(-30);
+  var mm={};
+  normMocks(S.mocks).concat(normMocks(o.mocks)).forEach(function(m){mm[m.d]=m;});
+  S.mocks=Object.keys(mm).map(function(k){return mm[k];}).sort(function(a,b){return a.d-b.d;});
+  S.speakDone=Math.max(S.speakDone||0,o.speakDone||0);
+  S.gram={seen:Math.max((S.gram||{}).seen||0,(o.gram||{}).seen||0),
+          right:Math.max((S.gram||{}).right||0,(o.gram||{}).right||0)};
+  if(!S.key&&o.key)S.key=o.key;
+  rebuildTopics();save();return true;
+}
+function lastMock(){var m=normMocks(S.mocks);return m.length?m[m.length-1].v:0;}
+function normMocks(a){
+  return (a||[]).map(function(m,i){
+    return (typeof m==="number")?{v:m,d:1000+i}:m;}).filter(function(m){return m&&typeof m.v==="number";});
+}
+/* topic stats are always derivable from the per question record */
+function rebuildTopics(){
+  var t={};
+  Object.keys(S.qs).forEach(function(k){
+    var q=Q[+k]; if(!q)return; var st=S.qs[k];
+    var e=t[q.t]||{seen:0,right:0}; e.seen+=st.s||0; e.right+=st.r||0; t[q.t]=e;});
+  S.topic=t;
+  S.done=Object.keys(S.qs).reduce(function(a,k){return a+(S.qs[k].s||0);},0);
+}
+function lastSaved(){
+  if(!S.saved)return "";
+  var d=Math.floor((Date.now()-S.saved)/864e5);
+  return d<=0?"today":(d===1?"yesterday":d+" days ago");
+}
+function staleBackup(){return S.saved&&(Date.now()-S.saved)>7*864e5;}
+function downloadBackup(){
+  var blob=new Blob([stateBlob()],{type:"application/json"});
+  var url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="tally-progress-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+}
+
+/* ================= HELPERS ================= */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function totalHours(){return S.hours.reduce(function(a,h){return a+h.h;},0);}
+function daysTo(d){return Math.max(0,Math.ceil((d-new Date())/864e5));}
+function pct(a,b){return b?Math.round(a/b*100):0;}
+function lmHref(p){return "./"+encodeURI(FOLDER+"/"+p);}
+function mmss(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function currentWeek(){
+  var now=new Date(),w=null;
+  PLAN.forEach(function(p){if(new Date(p.from)<=now&&now<=new Date(p.to+"T23:59:59"))w=p;});
+  return w||(now<new Date(PLAN[0].from)?PLAN[0]:PLAN[PLAN.length-1]);
+}
+function planLMs(p){return p.lms.map(function(c){return LMI[p.topic+"/"+c];}).filter(Boolean);}
+function qStat(i){return S.qs[i]||null;}
+function resultLine(p){
+  var band=p<50?"low":(p<70?"mid":"high"), a=QRESULT[band];
+  return a[Math.floor(Math.random()*a.length)];
+}
+/* three state progress for one reading */
+function lmState(key){
+  var ids=QBYLM[key]||[], seen=0, right=0, mastered=0;
+  ids.forEach(function(i){
+    var st=S.qs[i];
+    if(st){seen++;right+=st.r?1:0;if(st.r&&st.s>=1&&st.last===1)mastered++;}
+  });
+  var acc=seen?Math.round(right/ids.reduce(function(a,i){return a+((S.qs[i]&&S.qs[i].s)||0);},0)*100):0;
+  var totalTries=ids.reduce(function(a,i){return a+((S.qs[i]&&S.qs[i].s)||0);},0);
+  var totalRight=ids.reduce(function(a,i){return a+((S.qs[i]&&S.qs[i].r)||0);},0);
+  acc=totalTries?Math.round(totalRight/totalTries*100):0;
+  return {n:ids.length, seen:seen, acc:acc, tries:totalTries, right:totalRight,
+          read:!!S.lmDone[key],
+          drilled: ids.length>0 && seen===ids.length,
+          mastered: ids.length>0 && seen===ids.length && acc>=MASTERY};
+}
+function planTotals(){
+  var t={n:0,read:0,drilled:0,mastered:0,pages:0,pagesRead:0};
+  PLAN_KEYS.forEach(function(k){
+    var lm=LMI[k]; if(!lm) return;
+    var s=lmState(k);
+    t.n++; t.pages+=lm.pages;
+    if(s.read){t.read++;t.pagesRead+=lm.pages;}
+    if(s.drilled)t.drilled++;
+    if(s.mastered)t.mastered++;
+  });
+  return t;
+}
+
+/* ================= MODAL ================= */
+function closeModal(){document.getElementById("modalHost").innerHTML="";}
+function openModal(html){
+  document.getElementById("modalHost").innerHTML='<div class="veil" id="veil"><div class="modal">'+html
+   +'<div style="margin-top:15px"><button class="btn ghost" id="mClose">Close</button></div></div></div>';
+  document.getElementById("mClose").onclick=closeModal;
+  document.getElementById("veil").onclick=function(e){if(e.target.id==="veil")closeModal();};
+}
+function grammarModal(id){
+  var g=GI[id];if(!g)return;
+  openModal('<p class="eyebrow">Grammar</p><p style="font-family:var(--display);font-size:21px;font-weight:700;margin:0 0 8px">'
+   +esc(g.t)+'</p><p style="font-size:15px;margin:0 0 13px">'+esc(g.r)+'</p>'
+   +g.ex.map(function(p){return '<div class="ex"><div class="bad">'+esc(p[0])+'</div><div class="good">'+esc(p[1])+'</div></div>';}).join(""));
+}
+
+/* ================= SET BUILDER ================= */
+function buildSet(n,f){
+  var pool=Q.map(function(q,i){return {q:q,i:i};});
+  if(f.lm) pool=pool.filter(function(p){return p.q.lm===f.lm;});
+  else{
+    if(f.topic&&f.topic!=="All")pool=pool.filter(function(p){return p.q.t===f.topic;});
+    if(f.week){
+      var w=currentWeek();
+      if(w.lms.length){
+        var set={};w.lms.forEach(function(c){set[w.topic+"/"+c]=1;});
+        var sub=pool.filter(function(p){return set[p.q.lm];});
+        if(sub.length>=3)pool=sub;
+      }
+    }
+  }
+  var note="";
+  if(f.pool&&f.pool!=="all"){
+    var sub2=pool.filter(function(p){
+      var st=S.qs[p.i];
+      if(f.pool==="unseen")return !st;
+      if(f.pool==="wrong")return st&&st.last===0;
+      if(f.pool==="flag")return !!S.flags[p.i];
+      return true;});
+    if(sub2.length>=3)pool=sub2;
+    else note="Not enough questions matched that filter, so the set was widened.";
+  }
+  if(!pool.length){pool=Q.map(function(q,i){return {q:q,i:i};});note="Filter empty, drawing from everything.";}
+  var scored=pool.map(function(p){
+    var st=S.qs[p.i], w=st?(st.last===0?1.6:Math.pow(0.5,st.r)):1.2;
+    if(!f.lm&&(!f.topic||f.topic==="All"))w*=(WEIGHTS[p.q.t]||8)/10;
+    return {p:p,w:w*(0.6+Math.random()*0.8)};});
+  scored.sort(function(a,b){return b.w-a.w;});
+  return {items:scored.slice(0,Math.min(n,scored.length)).map(function(x){
+      return {qi:x.p.i,q:x.p.q,pick:null,cross:{},flag:!!S.flags[x.p.i],spent:0};}),
+    note:note};
+}
+function pickTerm(){
+  var sc=TERMS.map(function(t,i){return {i:i,t:t,w:Math.pow(0.45,S.tbox[i]||0)*(0.6+Math.random()*0.8)};});
+  sc.sort(function(a,b){return b.w-a.w;});return sc[0];
+}
+
+/* ================= ROUTER ================= */
+var view=document.getElementById("view"),tab="drill";
+function render(){
+  ({drill:viewDrill,plan:viewPlan,speak:viewSpeak,english:viewEnglish,log:viewLog}[tab])();
+  document.querySelectorAll("nav.tabs button").forEach(function(b){b.className=b.dataset.k===tab?"on":"";});
+  var t=planTotals();
+  document.getElementById("hstat").innerHTML=daysTo(PLAN_END)+"d to 1 Nov<br>"+t.mastered+"/"+t.n+" readings mastered";
+  var day=Math.floor(Date.now()/864e5);
+  document.getElementById("qbar").textContent=QUOTES[day%QUOTES.length];
+  var wb=document.getElementById("warn");
+  wb.innerHTML=STORAGE_OK?"":'<div class="sheet flat" style="border-color:var(--red)">'
+    +'<p class="eyebrow" style="color:var(--red)">This phone is not saving your progress</p>'
+    +'<p style="font-size:14px;margin:0">The browser is blocking local storage, which happens when an HTML file is opened straight from the Files app on iOS. '
+    +'Nothing you do here will survive closing the page. Serve the folder over localhost instead, and back up from the Stats tab.</p></div>';
+}
+
+/* ================= DRILL ================= */
+var sess=null,setLen=10,fTopic="All",fWeek=true,fPool="all",mode="exam",tick=null,pad="",lastTs=0,screen="q";
+function viewDrill(){
+  if(sess&&!sess.done) return screen==="review"?paintReviewScreen():paintExam();
+  if(sess&&sess.done) return paintResults();
+  var w=currentWeek(),last=S.sets.slice(-6).reverse();
+  var used=Object.keys(S.qs).length;
+  view.innerHTML='<div class="sheet"><p class="eyebrow">Build a set</p>'
+   +'<p class="mono" style="margin:0 0 9px">'+used+' of '+Q.length+' questions used &middot; '
+   +Object.keys(S.qs).filter(function(k){return S.qs[k].last===0;}).length+' currently wrong &middot; '
+   +Object.keys(S.flags).filter(function(k){return S.flags[k];}).length+' flagged</p>'
+   +'<p class="mono" style="margin:0 0 5px">MODE</p><div class="flexrow" style="margin-bottom:10px">'
+   +[["exam","Timed exam"],["tutor","Tutor"]].map(function(m){
+      return '<button class="btn '+(mode===m[0]?"":"ghost")+' sm" data-mode="'+m[0]+'">'+m[1]+'</button>';}).join("")
+   +'</div>'
+   +'<p class="mono" style="margin:0 0 5px">POOL</p><div class="flexrow" style="margin-bottom:10px">'
+   +[["all","All"],["unseen","Unseen"],["wrong","Incorrect"],["flag","Flagged"]].map(function(p){
+      return '<button class="btn '+(fPool===p[0]?"":"ghost")+' sm" data-pool="'+p[0]+'">'+p[1]+'</button>';}).join("")
+   +'</div>'
+   +'<label class="lmh" style="margin-bottom:8px"><input type="checkbox" id="fw"'+(fWeek?" checked":"")+'>'
+   +'<span>Stay on this week: <b>'+esc(w.topic)+'</b> <span class="mono">'+esc(w.lms.join(" ")||"review")+'</span></span></label>'
+   +'<select id="ts">'+["All"].concat(Object.keys(WEIGHTS)).map(function(t){
+      return '<option'+(t===fTopic?" selected":"")+'>'+t+'</option>';}).join("")+'</select>'
+   +'<div class="flexrow" style="margin-top:10px">'
+   +[5,10,20].map(function(n){return '<button class="btn '+(n===setLen?"":"ghost")+' sm" data-n="'+n+'">'+n+'</button>';}).join("")
+   +'<span class="mono">questions</span></div>'
+   +'<p class="mono" style="margin:10px 0 0">'+(mode==="exam"
+      ?'No feedback until you submit. '+PACE+'s per question is exam pace, so '+setLen+' should take '+Math.round(setLen*PACE/60)+' minutes.'
+      :'Tutor mode explains each question as soon as you answer it.')+'</p>'
+   +'<div style="margin-top:12px"><button class="btn" id="go">Start</button></div></div>'
+   +(last.length?'<div class="sheet"><p class="eyebrow">Recent sets</p>'+last.map(function(s){
+      var p=pct(s.right,s.n);
+      return '<div class="row"><span class="lab">'+esc(s.label)+'</span><span class="bar"><b style="width:'+p
+       +'%;background:'+(p>=70?"var(--green)":p>=50?"var(--brass)":"var(--red)")+'"></b></span>'
+       +'<span class="mono" style="width:52px;text-align:right">'+s.right+'/'+s.n+'</span></div>';}).join("")+'</div>':'');
+  view.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){mode=b.dataset.mode;render();};});
+  view.querySelectorAll("[data-pool]").forEach(function(b){b.onclick=function(){fPool=b.dataset.pool;render();};});
+  view.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){setLen=+b.dataset.n;render();};});
+  document.getElementById("fw").onchange=function(e){fWeek=e.target.checked;};
+  document.getElementById("ts").onchange=function(e){fTopic=e.target.value;render();};
+  document.getElementById("go").onclick=function(){startSet({topic:fTopic,week:fWeek,pool:fPool});};
+}
+function startSet(f,label){
+  var b=buildSet(f.lm?999:setLen,f);
+  if(!b.items.length)return;
+  sess={items:b.items,cur:0,start:Date.now(),done:false,mode:mode,note:b.note,
+        label:label||(f.lm?LMI[f.lm].code+" "+LMI[f.lm].title:(f.week?"Week "+currentWeek().w:f.topic))+" x"+b.items.length};
+  pad="";screen="q";lastTs=Date.now();
+  if(tick)clearInterval(tick);
+  tick=setInterval(function(){paintClock();},1000);
+  tab="drill";paintExam();
+}
+function stamp(){var n=Date.now();if(sess&&sess.items[sess.cur])sess.items[sess.cur].spent+=Math.round((n-lastTs)/1000);lastTs=n;}
+function goto(j){stamp();sess.cur=j;paintExam();}
+function paintClock(){
+  var el=document.getElementById("clock");if(!el||!sess||sess.done)return;
+  var s=Math.floor((Date.now()-sess.start)/1000),budget=sess.items.length*PACE;
+  el.textContent=mmss(s);el.style.color=s>budget?"var(--red)":"var(--ink2)";
+}
+function navHTML(){
+  return '<div class="nav">'+sess.items.map(function(it,i){
+    var c=[];if(it.pick!==null)c.push("ans");if(i===sess.cur)c.push("cur");if(it.flag)c.push("flag");
+    return '<i tabindex="0" class="'+c.join(" ")+'" data-j="'+i+'">'+(i+1)+'</i>';}).join("")+'</div>';
+}
+function paintExam(){
+  var it=sess.items[sess.cur],q=it.q,lm=LMI[q.lm];
+  var answered=sess.items.filter(function(x){return x.pick!==null;}).length;
+  var shown=sess.mode==="tutor"&&it.pick!==null;
+  var opts=q.o.map(function(o,i){
+    var c="opt";
+    if(shown&&i===q.a)c+=" good";
+    else if(shown&&i===it.pick)c+=" bad";
+    else if(it.pick===i)c+=" sel";
+    if(it.cross[i]&&!shown)c+=" out";
+    return '<div class="optrow"><button class="'+c+'" data-i="'+i+'"><span class="k">'+"ABC"[i]
+     +'</span><span>'+esc(o)+'</span></button>'
+     +(shown?'':'<button class="xx'+(it.cross[i]?" on":"")+'" data-x="'+i+'" aria-label="Eliminate">&times;</button>')+'</div>';}).join("");
+  var tutor="";
+  if(shown){
+    var ok=it.pick===q.a;
+    tutor='<div class="divider"><p style="font-family:var(--display);font-weight:700;margin:0 0 6px;color:'
+     +(ok?"var(--green)":"var(--red)")+'">'+(ok?"Correct":"Wrong")+'</p>'
+     +'<p style="font-size:15px;margin:0 0 9px">'+esc(q.e)+'</p>'
+     +'<p class="mono">'+esc(q.k.en)+' <span style="color:var(--brass)">=</span> '+esc(q.k.fr)+'</p>'
+     +(lm?'<p style="margin:7px 0 0"><a class="lmlink" href="'+noteHref(lm.path)+'" target="_blank" rel="noopener">'
+        +esc(lm.code+" "+lm.title)+'</a></p>':'')
+     +(q.g?'<div style="margin-top:9px"><button class="btn ghost sm" id="gq">Grammar point</button></div>':'')+'</div>';
+  }
+  view.innerHTML='<div class="hud"><div class="prog"><b style="width:'+(answered/sess.items.length*100)+'%"></b></div>'
+   +'<div class="flexrow" style="justify-content:space-between;margin-bottom:6px">'
+   +'<span class="mono">Q '+(sess.cur+1)+' of '+sess.items.length+' &middot; '+(sess.mode==="tutor"?"tutor":"timed")+'</span>'
+   +'<span class="mono" id="clock">0:00</span></div>'+navHTML()+'</div>'
+   +(sess.note?'<p class="mono" style="color:var(--red);margin:0 0 9px">'+esc(sess.note)+'</p>':'')
+   +'<div class="sheet" id="qcard"><p class="eyebrow">'+esc(q.t)+(lm?' &middot; '+esc(lm.code):'')+'</p>'
+   +'<p class="stem">'+esc(q.s)+'</p>'+opts+tutor
+   +'<div class="flexrow" style="margin-top:12px">'
+   +'<button class="btn ghost sm" id="prev"'+(sess.cur===0?" disabled":"")+'>Back</button>'
+   +'<button class="btn '+(it.flag?"":"ghost")+' sm" id="flag">'+(it.flag?"Flagged":"Flag")+'</button>'
+   +'<button class="btn ghost sm" id="padb">Notes</button>'
+   +'<button class="btn sm" id="next">'+(sess.cur===sess.items.length-1?"To review":"Next")+'</button></div>'
+   +'<div id="padbox"></div><p class="hint">Swipe the card &middot; A B C to answer &middot; X to cross out</p></div>'
+   +'<div class="sheet flat"><div class="flexrow">'
+   +'<button class="btn" id="rvw">Review and submit</button>'
+   +'<span class="mono">'+answered+'/'+sess.items.length+' answered</span>'
+   +'<button class="btn ghost sm" id="quit">Abandon</button></div></div>';
+  paintClock();
+  view.querySelectorAll("#qcard .opt").forEach(function(b){
+    b.onclick=function(){
+      if(sess.mode==="tutor"&&it.pick!==null)return;
+      it.pick=+b.dataset.i;
+      if(sess.mode==="tutor"){recordOne(it);paintExam();}
+      else if(sess.cur<sess.items.length-1)goto(sess.cur+1);
+      else paintExam();};});
+  view.querySelectorAll("#qcard .xx").forEach(function(b){
+    b.onclick=function(){var i=+b.dataset.x;it.cross[i]=!it.cross[i];paintExam();};});
+  view.querySelectorAll(".nav i").forEach(function(d){
+    d.onclick=function(){goto(+d.dataset.j);};
+    d.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){goto(+d.dataset.j);}};});
+  document.getElementById("prev").onclick=function(){if(sess.cur>0)goto(sess.cur-1);};
+  document.getElementById("next").onclick=function(){
+    if(sess.cur<sess.items.length-1)goto(sess.cur+1);else{stamp();screen="review";paintReviewScreen();}};
+  document.getElementById("flag").onclick=function(){it.flag=!it.flag;S.flags[it.qi]=it.flag;save();paintExam();};
+  document.getElementById("rvw").onclick=function(){stamp();screen="review";paintReviewScreen();};
+  document.getElementById("quit").onclick=function(){
+    if(confirm("Abandon this set? Nothing is recorded."))
+      {sess=null;if(tick)clearInterval(tick);render();}};
+  document.getElementById("padb").onclick=function(){
+    var b=document.getElementById("padbox");
+    if(b.innerHTML){pad=document.getElementById("padta").value;b.innerHTML="";return;}
+    b.innerHTML='<textarea id="padta" rows="4" style="margin-top:9px" placeholder="Working out">'+esc(pad)+'</textarea>';
+    document.getElementById("padta").oninput=function(e){pad=e.target.value;};};
+  if(shown&&q.g)document.getElementById("gq").onclick=function(){grammarModal(q.g);};
+  swipe(document.getElementById("qcard"));
+}
+function paintReviewScreen(){
+  var un=sess.items.filter(function(x){return x.pick===null;}).length;
+  var fl=sess.items.filter(function(x){return x.flag;}).length;
+  view.innerHTML='<div class="sheet"><p class="eyebrow">Review before you submit</p>'
+   +'<div class="grid2" style="margin-bottom:11px">'
+   +'<div class="card"><div class="mono">answered</div><div class="big">'+(sess.items.length-un)+'/'+sess.items.length+'</div></div>'
+   +'<div class="card"><div class="mono">flagged</div><div class="big">'+fl+'</div></div></div>'
+   +sess.items.map(function(it,i){
+      return '<div class="lmc" style="cursor:pointer" data-j="'+i+'"><div class="lmh">'
+       +'<span class="mono" style="flex:0 0 22px">'+(i+1)+'</span>'
+       +'<span>'+esc(it.q.s.slice(0,72))+(it.q.s.length>72?"...":"")+'<br>'
+       +'<span class="st '+(it.pick!==null?"on":"")+'">'+(it.pick!==null?"answered "+"ABC"[it.pick]:"blank")+'</span>'
+       +(it.flag?'<span class="st on b">flagged</span>':'')
+       +'<span class="mono">'+it.spent+'s</span></span></div></div>';}).join("")
+   +'<div class="flexrow" style="margin-top:13px">'
+   +'<button class="btn" id="sub">Submit the set</button>'
+   +'<button class="btn ghost sm" id="back">Back to questions</button></div>'
+   +(un?'<p class="mono" style="color:var(--red);margin-top:9px">'+un+' blank. They will count as wrong.</p>':'')+'</div>';
+  view.querySelectorAll("[data-j]").forEach(function(d){
+    d.onclick=function(){screen="q";lastTs=Date.now();sess.cur=+d.dataset.j;paintExam();};});
+  document.getElementById("back").onclick=function(){screen="q";lastTs=Date.now();paintExam();};
+  document.getElementById("sub").onclick=submitSet;
+}
+function swipe(el){
+  var x0=null,y0=null;
+  el.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  el.addEventListener("touchend",function(e){
+    if(x0===null)return;
+    var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6){
+      if(dx<0&&sess.cur<sess.items.length-1)goto(sess.cur+1);
+      if(dx>0&&sess.cur>0)goto(sess.cur-1);}
+    x0=null;},{passive:true});
+}
+document.addEventListener("keydown",function(e){
+  if(!sess||sess.done||tab!=="drill"||screen!=="q")return;
+  if(document.activeElement&&document.activeElement.tagName==="TEXTAREA")return;
+  var k=e.key.toLowerCase(),it=sess.items[sess.cur];
+  if(k>="a"&&k<="c"&&k.length===1){
+    if(sess.mode==="tutor"&&it.pick!==null)return;
+    it.pick="abc".indexOf(k);
+    if(sess.mode==="tutor"){recordOne(it);paintExam();}
+    else if(sess.cur<sess.items.length-1)goto(sess.cur+1);else paintExam();
+  }else if(k==="x"){it.cross[it.pick!==null?it.pick:0]=!it.cross[it.pick!==null?it.pick:0];paintExam();}
+  else if(e.key==="ArrowRight"&&sess.cur<sess.items.length-1)goto(sess.cur+1);
+  else if(e.key==="ArrowLeft"&&sess.cur>0)goto(sess.cur-1);
+  else if(k==="f"){it.flag=!it.flag;S.flags[it.qi]=it.flag;save();paintExam();}
+});
+function recordOne(it){
+  if(it.recorded)return; it.recorded=true;
+  var ok=it.pick===it.q.a;
+  var st=S.qs[it.qi]||{s:0,r:0,last:0,t:0};
+  st.s++; if(ok)st.r++; st.last=ok?1:0; st.t=Date.now(); S.qs[it.qi]=st;
+  var t=S.topic[it.q.t]||{seen:0,right:0}; t.seen++; if(ok)t.right++; S.topic[it.q.t]=t;
+  S.done++; save();
+}
+function submitSet(){
+  var un=sess.items.filter(function(x){return x.pick===null;}).length;
+  if(un&&!confirm(un+" blank. They count as wrong. Submit anyway?"))return;
+  stamp(); if(tick)clearInterval(tick);
+  sess.secs=Math.floor((Date.now()-sess.start)/1000); sess.done=true;
+  var right=0;
+  sess.items.forEach(function(it){ if(it.pick===it.q.a)right++; recordOne(it); });
+  sess.right=right;
+  S.sets.push({label:sess.label,n:sess.items.length,right:right,secs:sess.secs,d:Date.now()});
+  if(S.sets.length>30)S.sets=S.sets.slice(-30);
+  save(); autoPush(); paintResults();
+}
+function paintResults(){
+  var n=sess.items.length,right=sess.right,p=pct(right,n),byT={},wrongLM={};
+  sess.items.forEach(function(it){
+    var t=byT[it.q.t]||{s:0,r:0};t.s++;if(it.pick===it.q.a)t.r++;byT[it.q.t]=t;
+    if(it.pick!==it.q.a)wrongLM[it.q.lm]=(wrongLM[it.q.lm]||0)+1;});
+  view.innerHTML='<div class="sheet"><p class="eyebrow">'+esc(sess.label)+'</p>'
+   +'<div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:10px">'
+   +'<p class="score" style="color:'+(p>=70?"var(--green)":p>=50?"var(--brass)":"var(--red)")+'">'+right
+   +'<span style="font-size:25px;color:var(--ink2)">/'+n+'</span></p><div>'
+   +'<p class="mono" style="margin:0">'+p+'% correct</p>'
+   +'<p class="mono" style="margin:0">'+mmss(sess.secs)+' total, '+Math.round(sess.secs/n)+'s each</p>'
+   +'<p class="mono" style="margin:0;color:'+(sess.secs/n>PACE?"var(--red)":"var(--green)")+'">exam pace '+PACE+'s</p></div></div>'
+   +'<div class="nav">'+sess.items.map(function(it,i){
+      return '<i class="'+(it.pick===it.q.a?"ok":"ko")+'" data-r="'+i+'">'+(i+1)+'</i>';}).join("")+'</div>'
+   +'<p class="quote" style="margin:12px 0 0">'+esc(resultLine(p))+'</p>'
+   +'<div class="flexrow" style="margin-top:12px"><button class="btn" id="again">New set</button>'
+   +'<button class="btn ghost sm" id="onlywrong">Redo the misses</button></div></div>'
+   +'<div class="sheet"><p class="eyebrow">This set by topic</p>'
+   +Object.keys(byT).map(function(t){var v=byT[t],pp=pct(v.r,v.s);
+      return '<div class="row"><span class="lab">'+esc(t)+'</span><span class="bar"><b style="width:'+pp+'%;background:'
+       +(pp>=70?"var(--green)":pp>=50?"var(--brass)":"var(--red)")+'"></b></span>'
+       +'<span class="mono" style="width:38px;text-align:right">'+v.r+'/'+v.s+'</span></div>';}).join("")
+   +(Object.keys(wrongLM).length?'<div class="divider"><p class="eyebrow">Re-read these</p>'
+     +Object.keys(wrongLM).map(function(k){return lmCard(k,true);}).join("")+'</div>':'')+'</div>'
+   +'<div class="sheet"><p class="eyebrow">Full review</p>'+sess.items.map(function(it,i){
+      var ok=it.pick===it.q.a,lm=LMI[it.q.lm];
+      return '<details class="rev"><summary><span class="num" style="color:'+(ok?"var(--green)":"var(--red)")+'">'
+       +(i+1)+(ok?" ok":" ko")+'</span><span>'+esc(it.q.s.slice(0,92))+(it.q.s.length>92?"...":"")+'</span></summary>'
+       +'<div style="padding:8px 0 4px">'+it.q.o.map(function(o,j){
+          return '<div class="opt '+(j===it.q.a?"good":(j===it.pick?"bad":""))+'"><span class="k">'+"ABC"[j]
+           +'</span><span>'+esc(o)+'</span></div>';}).join("")
+       +'<p style="font-size:14.5px;margin:8px 0 6px">'+esc(it.q.e)+'</p>'
+       +'<p class="mono">'+esc(it.q.k.en)+' <span style="color:var(--brass)">=</span> '+esc(it.q.k.fr)+' &middot; '+it.spent+'s</p>'
+       +(lm?'<p style="margin:6px 0 0"><a class="lmlink" href="'+noteHref(lm.path)+'" target="_blank" rel="noopener">'+esc(lm.code+" "+lm.title)+'</a></p>':'')
+       +(it.q.g?'<div style="margin-top:8px"><button class="btn ghost sm" data-gq="'+it.q.g+'">Grammar point</button></div>':'')
+       +'</div></details>';}).join("")+'</div>';
+  bindLmCards();
+  view.querySelectorAll("[data-r]").forEach(function(d){
+    d.onclick=function(){var det=view.querySelectorAll("details.rev")[+d.dataset.r];
+      det.open=true;det.scrollIntoView({behavior:"smooth",block:"center"});};});
+  view.querySelectorAll("[data-gq]").forEach(function(b){b.onclick=function(){grammarModal(b.dataset.gq);};});
+  document.getElementById("again").onclick=function(){sess=null;render();};
+  document.getElementById("onlywrong").onclick=function(){
+    var wrong=sess.items.filter(function(it){return it.pick!==it.q.a;});
+    if(!wrong.length){sess=null;render();return;}
+    sess={items:wrong.map(function(it){return {qi:it.qi,q:it.q,pick:null,cross:{},flag:it.flag,spent:0};}),
+      cur:0,start:Date.now(),done:false,mode:"tutor",label:"Misses x"+wrong.length};
+    screen="q";lastTs=Date.now();
+    if(tick)clearInterval(tick);tick=setInterval(paintClock,1000);paintExam();};
+}
+
+/* ================= READING CARD (shared) ================= */
+function lmCard(key,compact){
+  var lm=LMI[key]; if(!lm) return "";
+  var s=lmState(key);
+  var cls="lmc"+(s.mastered?" mast":(s.read?" read":""));
+  return '<div class="'+cls+'">'
+   +'<div class="lmh"><input type="checkbox" data-read="'+key+'"'+(s.read?" checked":"")+'>'
+   +'<span><b>'+esc(lm.code)+'</b> '+esc(lm.title)+' <span class="mono">'+lm.pages+'p'
+   +(lm.st==="changed"?' &middot; 2027 changed':'')+'</span></span></div>'
+   +'<div><span class="st'+(s.read?" on b":"")+'">read</span>'
+   +'<span class="st'+(s.drilled?" on":"")+'">drilled</span>'
+   +'<span class="st'+(s.mastered?" on g":"")+'">mastered</span>'
+   +'<span class="mono">'+(s.tries?s.right+"/"+s.tries+" &middot; "+s.acc+"%":s.n+" q unseen")+'</span></div>'
+   +'<div class="flexrow" style="margin-top:7px">'
+   +'<a class="lmlink" href="'+noteHref(lm.path)+'" target="_blank" rel="noopener">open PDF</a>'
+   +(s.n?'<button class="btn ghost sm" data-drill="'+key+'">Drill this reading</button>':'')
+   +'</div></div>';
+}
+function bindLmCards(){
+  view.querySelectorAll("[data-read]").forEach(function(c){
+    c.onchange=function(){S.lmDone[c.dataset.read]=c.checked;save();render();};});
+  view.querySelectorAll("[data-drill]").forEach(function(b){
+    b.onclick=function(){startSet({lm:b.dataset.drill});};});
+}
+
+/* ================= PLAN ================= */
+function viewPlan(){
+  var now=currentWeek(),t=planTotals();
+  var h='<div class="sheet"><p class="eyebrow">Readings &middot; 3 Aug to 1 Nov 2026</p>'
+   +'<p class="mono" style="margin:0 0 3px">READ '+t.read+'/'+t.n+'</p>'
+   +'<div class="barw"><b style="width:'+pct(t.read,t.n)+'%;background:var(--brass)"></b></div>'
+   +'<p class="mono" style="margin:0 0 3px">DRILLED '+t.drilled+'/'+t.n+'</p>'
+   +'<div class="barw"><b style="width:'+pct(t.drilled,t.n)+'%;background:var(--ink)"></b></div>'
+   +'<p class="mono" style="margin:0 0 3px">MASTERED '+t.mastered+'/'+t.n+' &middot; needs every question seen and '+MASTERY+'% accuracy</p>'
+   +'<div class="barw"><b style="width:'+pct(t.mastered,t.n)+'%;background:var(--green)"></b></div>'
+   +'<p class="mono" style="margin:8px 0 0">'+t.pagesRead+' of '+t.pages+' pages &middot; '+daysTo(PLAN_END)+' days left</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:9px 0 0">Read ticks by hand. Drilled and mastered tick themselves from your answers.</p></div>';
+  PLAN.forEach(function(p){
+    var isNow=p.w===now.w,past=new Date(p.to+"T23:59:59")<new Date(),lms=planLMs(p);
+    var pages=lms.reduce(function(a,l){return a+l.pages;},0);
+    var mast=lms.filter(function(l){return lmState(l.topic+"/"+l.code).mastered;}).length;
+    h+='<div class="wk '+(isNow?"now":past?"past":"")+'">'
+     +'<p class="mono" style="margin:0 0 2px">WEEK '+p.w+' &middot; '+p.from.slice(5)+' to '+p.to.slice(5)
+     +(pages?' &middot; '+pages+'p &middot; '+mast+'/'+lms.length+' mastered':'')
+     +(isNow?' &middot; <span style="color:var(--red)">NOW</span>':'')+'</p>'
+     +'<p style="font-family:var(--display);font-size:18px;font-weight:700;margin:0 0 4px">'+esc(p.topic)+'</p>'
+     +'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">'+esc(p.note)+'</p>'
+     +lms.map(function(l){return lmCard(l.topic+"/"+l.code);}).join("")+'</div>';
+  });
+  h+='<div class="sheet"><p class="eyebrow">What actually separates passers</p><ul class="pl">'
+   +'<li><b>Mocks decide it.</b> Passing candidates average about five full mocks and complete roughly two more than those who fail. Score 65% on a mock and the observed pass rate is 87%. Score 70% and it is 93%.</li>'
+   +'<li><b>Review every question, not only the misses.</b> A right answer for the wrong reason is a failure you have not noticed yet.</li>'
+   +'<li><b>Repeat the same questions.</b> Seeing an item a second time is where it moves from recognition to knowledge. That is what the boxes here do.</li>'
+   +'<li><b>Reading is not studying.</b> Finish notes early and give the last six weeks to timed papers only.</li>'
+   +'<li><b>The finance degree trap.</b> Candidates with a finance background fail Level 1 more often than average, because they assume the overlap is larger than it is. That warning is aimed at you.</li>'
+   +'</ul></div>'
+   +'<div class="sheet"><p class="eyebrow">After 1 November</p><ol class="pl">'
+   +'<li>Register for the May 2027 window in October, at the early rate.</li>'
+   +'<li>Order 2027 material for Quantitative Methods, Equities and Ethics.</li>'
+   +'<li>November to April: those three blocks plus Economics, Alternatives and Portfolio Management, then six timed mocks.</li></ol></div>';
+  view.innerHTML=h; bindLmCards();
+}
+
+/* ================= SPEAK ================= */
+var spCur=null,spShown=false,spCat="Technical",chat=[],spTimer=null;
+function viewSpeak(){
+  view.innerHTML='<div class="sheet"><p class="eyebrow">Speaking</p>'
+   +'<p style="font-size:14.5px;color:var(--ink2);margin:0 0 10px">Answer out loud in full sentences before you reveal anything.</p>'
+   +'<div class="flexrow">'+["Technical","Interview","Conversation"].map(function(c){
+      return '<button class="btn '+(c===spCat?"":"ghost")+' sm" data-c="'+c+'">'+c+'</button>';}).join("")+'</div>'
+   +'<div class="flexrow" style="margin-top:10px"><button class="btn" id="sd">Draw a prompt</button>'
+   +'<span class="mono">'+(S.speakDone||0)+' answered</span></div></div><div id="sbox"></div><div id="claudeBox"></div>';
+  view.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){spCat=b.dataset.c;spCur=null;render();};});
+  document.getElementById("sd").onclick=function(){
+    var pool=SPEAK.filter(function(s){return s.c===spCat;});
+    spCur=pool[Math.floor(Math.random()*pool.length)];spShown=false;paintSpeak();};
+  paintClaude(); if(spCur)paintSpeak();
+}
+function paintSpeak(){
+  var s=spCur;if(!s)return;
+  var body='<p style="font-family:var(--display);font-size:19px;line-height:1.4;margin:0 0 12px">'+esc(s.q)+'</p>'
+   +'<div class="flexrow"><button class="btn ghost sm" id="say">Read it aloud</button>'
+   +'<button class="btn ghost sm" id="tmr">Start 90s</button><span class="mono" id="tmrv" style="font-size:15px"></span></div>';
+  body+=spShown
+   ?'<div class="divider"><p class="eyebrow">You should have said</p>'
+     +s.k.map(function(x){return '<span class="chip">'+esc(x)+'</span>';}).join("")
+     +'<div class="flexrow" style="margin-top:11px"><button class="btn ghost sm" id="ok">I covered it</button>'
+     +'<button class="btn sm" id="no">I did not</button>'
+     +(s.g?'<button class="btn ghost sm" id="gr">Grammar to watch</button>':'')+'</div></div>'
+   :'<div style="margin-top:13px"><button class="btn" id="rev">I have answered. Show the model</button></div>';
+  document.getElementById("sbox").innerHTML='<div class="sheet"><p class="eyebrow">'+esc(s.c)+'</p>'+body+'</div>';
+  document.getElementById("say").onclick=function(){
+    try{var u=new SpeechSynthesisUtterance(s.q);u.lang="en-GB";u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u);}
+    catch(e){alert("Speech is not available here.");}};
+  document.getElementById("tmr").onclick=function(){
+    if(spTimer)clearInterval(spTimer);
+    var n=90,el=document.getElementById("tmrv");el.textContent="1:30";el.style.color="";
+    spTimer=setInterval(function(){n--;el.textContent=mmss(n);if(n<=15)el.style.color="var(--red)";
+      if(n<=0){clearInterval(spTimer);el.textContent="time";}},1000);};
+  if(!spShown)document.getElementById("rev").onclick=function(){spShown=true;paintSpeak();};
+  else{
+    document.getElementById("ok").onclick=function(){S.speakDone=(S.speakDone||0)+1;save();spCur=null;render();};
+    document.getElementById("no").onclick=function(){S.speakDone=(S.speakDone||0)+1;save();spCur=null;render();};
+    if(s.g)document.getElementById("gr").onclick=function(){grammarModal(s.g);};}
+}
+function paintClaude(){
+  var box=document.getElementById("claudeBox");
+  if(!S.key){
+    box.innerHTML='<div class="sheet"><p class="eyebrow">Live practice with Claude &middot; needs connection</p>'
+     +'<p style="font-size:14.5px;margin:0 0 10px">Optional. Paste an API key from console.anthropic.com and this becomes a live interviewer that answers you, pushes back, and corrects your English. Everything above works offline without it.</p>'
+     +'<input type="password" id="ak" placeholder="sk-ant-..."><div class="flexrow" style="margin-top:9px">'
+     +'<button class="btn sm" id="sk">Save the key on this phone</button></div></div>';
+    document.getElementById("sk").onclick=function(){
+      var v=document.getElementById("ak").value.trim();if(v){S.key=v;save();render();}};
+    return;}
+  box.innerHTML='<div class="sheet"><p class="eyebrow">Live practice with Claude</p>'
+   +chat.map(function(m){return '<div class="bubble '+(m.role==="user"?"me":"")+'">'+esc(m.content)+'</div>';}).join("")
+   +'<textarea id="ci" rows="3" placeholder="Type or dictate your answer in English"></textarea>'
+   +'<div class="flexrow" style="margin-top:9px"><button class="btn" id="cs">Send</button>'
+   +'<button class="btn ghost sm" id="cm">Dictate</button><button class="btn ghost sm" id="cr">Reset</button>'
+   +'<button class="btn ghost sm" id="ck">Remove key</button></div></div>';
+  document.getElementById("cs").onclick=sendClaude;
+  document.getElementById("cr").onclick=function(){chat=[];render();};
+  document.getElementById("ck").onclick=function(){S.key="";save();render();};
+  document.getElementById("cm").onclick=dictate;
+}
+function dictate(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert("Dictation is not supported here.");return;}
+  var r=new SR();r.lang="en-GB";r.interimResults=false;
+  r.onresult=function(e){document.getElementById("ci").value=e.results[0][0].transcript;};
+  r.onerror=function(){alert("Dictation failed. It usually needs a connection.");};
+  r.start();
+}
+async function sendClaude(){
+  var inp=document.getElementById("ci"),txt=inp.value.trim();if(!txt)return;
+  chat.push({role:"user",content:txt});inp.value="";paintClaude();
+  var sys="You are an investment management interviewer running a spoken practice session with a French speaking analyst in Abidjan preparing CFA Level 1 who needs professional English. Reply in under 130 words. First give a short substantive reply or follow-up question as an interviewer would. Then on a new line starting with ENGLISH: name at most two concrete errors in his English with the corrected sentence, or write ENGLISH: clean. Never use em dashes. Push back when his finance answer is thin.";
+  try{
+    var res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":S.key,"anthropic-version":"2023-06-01",
+               "anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,system:sys,messages:chat})});
+    var data=await res.json();
+    if(data.error)chat.push({role:"assistant",content:"Error: "+(data.error.message||"refused")});
+    else chat.push({role:"assistant",content:(data.content||[]).filter(function(b){return b.type==="text";}).map(function(b){return b.text;}).join("\n")||"(empty)"});
+  }catch(e){chat.push({role:"assistant",content:"No connection, or the request was blocked. The offline drills still work."});}
+  paintClaude();
+}
+
+/* ================= ENGLISH ================= */
+var engMode="terms",curT=null,tShown=false,tTyped="",gCur=null,gOrder=[],gPicked=null;
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z ]/g," ").replace(/\b(the|a|an|to|of)\b/g," ").replace(/\s+/g," ").trim();}
+function viewEnglish(){
+  var known=Object.keys(S.tbox).filter(function(k){return S.tbox[k]>=2;}).length,g=S.gram||{seen:0,right:0};
+  var h='<div class="sheet flat"><div class="flexrow">'
+   +[["terms","Terminology"],["drill","Spot the error"],["gram","Lessons"]].map(function(m){
+      return '<button class="btn '+(engMode===m[0]?"":"ghost")+' sm" data-m="'+m[0]+'">'+m[1]+'</button>';}).join("")+'</div></div>';
+  if(engMode==="terms")
+    h+='<div class="sheet"><p class="eyebrow">French to English &middot; type it</p>'
+     +'<p style="font-size:14px;color:var(--ink2);margin:0 0 10px">Type the English before you check. Producing it is the point.</p>'
+     +'<div class="flexrow"><button class="btn" id="dt">Draw a card</button>'
+     +'<span class="mono">'+known+'/'+TERMS.length+' locked in</span></div></div><div id="tbox"></div>';
+  else if(engMode==="drill")
+    h+='<div class="sheet"><p class="eyebrow">Spot the error</p>'
+     +'<p style="font-size:14px;color:var(--ink2);margin:0 0 10px">Two sentences, one is wrong. '+GPAIRS.length+' pairs from the fourteen lessons.</p>'
+     +'<div class="flexrow"><button class="btn" id="dg">Draw a pair</button>'
+     +'<span class="mono">'+g.right+'/'+g.seen+' correct</span></div></div><div id="gbox"></div>';
+  else h+='<div class="sheet"><p class="eyebrow">Fourteen lessons for French speakers</p>'
+     +GRAMMAR.map(function(x){return '<div class="lmc"><div class="lmh"><span><b>'+esc(x.t)+'</b><br>'
+       +'<span class="mono">'+esc(x.r.slice(0,70))+'...</span></span></div>'
+       +'<div style="margin-top:6px"><button class="btn ghost sm" data-g="'+x.id+'">Open</button></div></div>';}).join("")+'</div>';
+  view.innerHTML=h;
+  view.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){engMode=b.dataset.m;gCur=null;render();};});
+  if(engMode==="terms"){document.getElementById("dt").onclick=function(){curT=pickTerm();tShown=false;tTyped="";paintT();};if(curT)paintT();}
+  else if(engMode==="drill"){document.getElementById("dg").onclick=drawG;if(gCur)paintG();}
+  else view.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){grammarModal(b.dataset.g);};});
+}
+function paintT(){
+  var t=curT.t,body;
+  if(!tShown) body='<input type="text" id="ti" placeholder="Type the English term" value="'+esc(tTyped)+'" autocomplete="off" autocapitalize="off">'
+    +'<div class="flexrow" style="margin-top:10px"><button class="btn" id="tc">Check</button>'
+    +'<button class="btn ghost sm" id="ts2">I do not know</button></div>';
+  else{
+    var hit=norm(tTyped)&&norm(t.en).indexOf(norm(tTyped))>-1;
+    body='<p class="mono" style="color:'+(hit?"var(--green)":"var(--red)")+'">you wrote: '+esc(tTyped||"nothing")+'</p>'
+     +'<p class="en">'+esc(t.en)+'</p><p style="font-size:15px;margin:0 0 6px">'+esc(t.n)+'</p>'
+     +(t.x?'<p class="mono" style="color:var(--red)">not: '+esc(t.x)+'</p>':'')
+     +'<div class="flexrow" style="margin-top:13px"><button class="btn ghost" id="ty">I had it</button>'
+     +'<button class="btn" id="tn">I did not</button></div>';}
+  document.getElementById("tbox").innerHTML='<div class="sheet"><p class="fr">'+esc(t.fr)+'</p>'+body+'</div>';
+  if(!tShown){
+    var inp=document.getElementById("ti");
+    inp.oninput=function(e){tTyped=e.target.value;};
+    inp.onkeydown=function(e){if(e.key==="Enter"){tTyped=inp.value;tShown=true;paintT();}};
+    document.getElementById("tc").onclick=function(){tTyped=inp.value;tShown=true;paintT();};
+    document.getElementById("ts2").onclick=function(){tTyped="";tShown=true;paintT();};
+  }else{
+    document.getElementById("ty").onclick=function(){tMark(true);};
+    document.getElementById("tn").onclick=function(){tMark(false);};}
+}
+function tMark(ok){S.tbox[curT.i]=ok?Math.min(4,(S.tbox[curT.i]||0)+1):0;save();curT=pickTerm();tShown=false;tTyped="";render();}
+function drawG(){gCur=GPAIRS[Math.floor(Math.random()*GPAIRS.length)];gOrder=shuffle([0,1]);gPicked=null;paintG();}
+function paintG(){
+  var g=gCur,txt=[g.bad,g.good];
+  var body=gOrder.map(function(k,i){
+    var cls="opt";
+    if(gPicked!==null){if(k===1)cls+=" good";else if(k===gPicked)cls+=" bad";}
+    return '<div class="optrow"><button class="'+cls+'" data-k="'+k+'"><span class="k">'+"AB"[i]+'</span><span>'+esc(txt[k])+'</span></button></div>';}).join("");
+  var tail="";
+  if(gPicked!==null){
+    var ok=gPicked===1;
+    tail='<div class="divider"><p style="font-family:var(--display);font-weight:700;margin:0 0 6px;color:'
+     +(ok?"var(--green)":"var(--red)")+'">'+(ok?"Correct":"Wrong")+'</p>'
+     +'<p style="font-size:15px;margin:0 0 10px">'+esc(GI[g.id].r)+'</p>'
+     +'<div class="flexrow"><button class="btn" id="gn">Next pair</button>'
+     +'<button class="btn ghost sm" id="gl">Full lesson</button></div></div>';}
+  document.getElementById("gbox").innerHTML='<div class="sheet"><p class="eyebrow">'+esc(GI[g.id].t)+'</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 10px">Which one would you send to a client?</p>'+body+tail+'</div>';
+  if(gPicked===null)document.querySelectorAll("#gbox .opt").forEach(function(b){
+    b.onclick=function(){gPicked=+b.dataset.k;S.gram=S.gram||{seen:0,right:0};S.gram.seen++;
+      if(gPicked===1)S.gram.right++;save();paintG();};});
+  else{document.getElementById("gn").onclick=drawG;
+       document.getElementById("gl").onclick=function(){grammarModal(g.id);};}
+}
+
+/* ================= LOG ================= */
+function viewLog(){
+  var th=totalHours(),dPlan=daysTo(PLAN_END),dEx=daysTo(EXAM),t=planTotals();
+  var need=dPlan>0?(PHASE1_HOURS-th)/Math.max(1,dPlan/7):0,g=S.gram||{seen:0,right:0};
+  var rows=Object.keys(WEIGHTS).map(function(k){
+    var s=S.topic[k]||{seen:0,right:0},p=pct(s.right,s.seen);
+    return '<div class="row"><span class="lab">'+k+' <span class="mono">'+WEIGHTS[k]+'%</span></span>'
+     +'<span class="bar"><b style="width:'+(s.seen?p:0)+'%;background:'
+     +(p>=70?"var(--green)":p>=50?"var(--brass)":"var(--red)")+'"></b></span>'
+     +'<span class="mono" style="width:44px;text-align:right">'+(s.seen?s.right+"/"+s.seen:"-")+'</span></div>';}).join("");
+  view.innerHTML='<div class="sheet"><p class="eyebrow">Phase 1 &middot; target '+PHASE1_HOURS+' hours by 1 Nov</p>'
+   +'<div class="grid2">'
+   +'<div class="card"><div class="mono">days to 1 Nov</div><div class="big">'+dPlan+'</div></div>'
+   +'<div class="card"><div class="mono">hours logged</div><div class="big">'+th.toFixed(1)+'</div></div>'
+   +'<div class="card"><div class="mono">hours per week needed</div><div class="big">'+(need>0?need.toFixed(1):"0")+'</div></div>'
+   +'<div class="card"><div class="mono">days to the exam</div><div class="big">'+dEx+'</div></div></div>'
+   +'<div class="flexrow" style="margin-top:11px">'
+   +[0.5,1,2,-1].map(function(n){return '<button class="btn ghost sm" data-h="'+n+'">'+(n<0?"undo 1 h":(n<1?"+30 min":"+"+n+" h"))+'</button>';}).join("")
+   +'</div><p class="mono" style="margin-top:9px">Full campaign '+TARGET_HOURS+' hours. You are at '+pct(th,TARGET_HOURS)+'%.</p></div>'
+   +'<div class="sheet"><p class="eyebrow">Readings</p>'
+   +'<div class="row"><span class="lab">read</span><span class="bar"><b style="width:'+pct(t.read,t.n)+'%;background:var(--brass)"></b></span><span class="mono" style="width:44px;text-align:right">'+t.read+'/'+t.n+'</span></div>'
+   +'<div class="row"><span class="lab">drilled</span><span class="bar"><b style="width:'+pct(t.drilled,t.n)+'%;background:var(--ink)"></b></span><span class="mono" style="width:44px;text-align:right">'+t.drilled+'/'+t.n+'</span></div>'
+   +'<div class="row"><span class="lab">mastered</span><span class="bar"><b style="width:'+pct(t.mastered,t.n)+'%;background:var(--green)"></b></span><span class="mono" style="width:44px;text-align:right">'+t.mastered+'/'+t.n+'</span></div></div>'
+   +'<div class="sheet"><p class="eyebrow">Accuracy by topic, exam weight shown</p>'+rows
+   +'<p class="mono" style="margin-top:10px">'+S.done+' answers &middot; '+S.sets.length+' sets &middot; '
+   +Object.keys(S.qs).length+'/'+Q.length+' questions used &middot; grammar '+g.right+'/'+g.seen+'</p></div>'
+   +'<div class="sheet"><p class="eyebrow">Mock exams &middot; phase 2, from March 2027</p>'
+   +'<div class="barw"><b style="width:'+Math.min(100,(S.mocks.length/5)*100)+'%;background:var(--brass)"></b></div>'
+   +'<p class="mono" style="margin:0 0 8px">'+S.mocks.length+' of 5 &middot; passers average about five'
+   +(S.mocks.length?' &middot; last scores '+normMocks(S.mocks).slice(-5).map(function(m){return m.v;}).join(", ")+'%':'')+'</p>'
+   +'<div class="flexrow"><input type="text" id="mk" placeholder="score %" style="width:110px">'
+   +'<button class="btn sm" id="mkadd">Log a mock</button>'
+   +(S.mocks.length?'<button class="btn ghost sm" id="mkdel">Undo last</button>':'')+'</div>'
+   +(S.mocks.length?'<p class="mono" style="margin:9px 0 0;color:'
+     +(lastMock()>=70?"var(--green)":lastMock()>=65?"var(--brass)":"var(--red)")+'">'
+     +(lastMock()>=70?"At 70% the observed pass rate is 93%."
+       :lastMock()>=65?"At 65% the observed pass rate is 87%. Push for 70."
+       :"Below 65%. Two to three more weeks of serious work before the next one.")+'</p>':'')
+   +'</div>'
+   +'<div class="sheet"><p class="eyebrow">Your study notes on this device</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Import the PDFs once. They are stored inside the app on this device only, never uploaded anywhere, and the links then open them straight from here, offline.</p>'
+   +'<div class="barw"><b style="width:'+Math.min(100,notesCount()/93*100)+'%;background:var(--green)"></b></div>'
+   +'<p class="mono" style="margin:0 0 9px">'+notesCount()+' of 93 modules imported</p>'
+   +'<div class="flexrow"><label class="btn sm" style="display:inline-block">Import PDFs'
+   +'<input type="file" id="pdfin" accept="application/pdf" multiple style="display:none"></label>'
+   +(notesCount()?'<button class="btn ghost sm" id="pdfclr">Remove them</button>':'')
+   +'<span class="mono" id="pdfmsg"></span></div>'
+   +'<p class="mono" style="margin:9px 0 0">Select all the PDFs from one topic folder at a time. Order does not matter.</p></div>'
+   +'<div class="sheet"><p class="eyebrow">Cloud sync &middot; optional, free</p>'
+   +(S.gh
+     ?'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Connected. Progress is pushed automatically after every set when you have a connection, and merged on pull.'
+       +(S.syncedAt?' Last sync '+new Date(S.syncedAt).toLocaleString()+'.':'')+'</p>'
+       +'<div class="flexrow"><button class="btn sm" id="ghpush">Push now</button>'
+       +'<button class="btn ghost sm" id="ghpull">Pull and merge</button>'
+       +'<button class="btn ghost sm" id="ghout">Disconnect</button>'
+       +'<span class="mono" id="ghmsg"></span></div>'
+     :'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Paste a GitHub token with the <b>gist</b> scope only. Your progress is stored in a private gist, free and unlimited. Nothing else is sent. Skip this and the file backup below does the same job by hand.</p>'
+       +'<input type="password" id="ghtok" placeholder="github_pat_..."><div class="flexrow" style="margin-top:8px">'
+       +'<button class="btn sm" id="ghsave">Connect</button><span class="mono" id="ghmsg"></span></div>')
+   +'</div>'
+   
+   +'<div class="sheet"><p class="eyebrow">Move progress between devices</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 4px">There is no automatic sync. Nothing here ever leaves the device on its own.</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 10px">Save the file into iCloud Drive or Google Drive, then load it on the other device. Loading merges, it does not wipe: run the same file twice and nothing is counted twice.</p>'
+   +'<div class="flexrow"><button class="btn sm" id="bkfile">Save backup file</button>'
+   +'<label class="btn ghost sm" style="display:inline-block">Load a backup file'
+   +'<input type="file" id="bkin" accept=".json,application/json" style="display:none"></label></div>'
+   +(lastSaved()?'<p class="mono" style="margin:9px 0 0;color:'+(staleBackup()?"var(--red)":"var(--ink2)")+'">last saved '+lastSaved()+'</p>':'')
+   +'<div class="divider"><p class="eyebrow">Or move it as text</p>'
+   +'<textarea id="bk" rows="2" readonly>'+exportState()+'</textarea>'
+   +'<div class="flexrow" style="margin-top:8px"><button class="btn ghost sm" id="bkcopy">Copy code</button>'
+   +'<span class="mono" id="bkmsg"></span></div>'
+   +'<textarea id="rst" rows="2" placeholder="Paste a code here" style="margin-top:9px"></textarea>'
+   +'<div class="flexrow" style="margin-top:8px"><button class="btn ghost sm" id="bkload">Merge it in</button></div></div></div>'
+   +'<div class="sheet"><p class="eyebrow">Clear the book</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 10px">Wipes every score, hour and tick on this phone.</p>'
+   +'<button class="btn ghost" id="rs">Clear the record</button></div>';
+  view.querySelectorAll("[data-h]").forEach(function(b){
+    b.onclick=function(){S.hours.push({h:+b.dataset.h,d:Date.now()});save();render();};});
+  var pdfin=document.getElementById("pdfin");
+  if(pdfin)pdfin.onchange=function(e){
+    var files=Array.prototype.slice.call(e.target.files||[]),msg=document.getElementById("pdfmsg");
+    if(!files.length)return; var i=0;
+    msg.textContent="importing 0/"+files.length;
+    (function next(){
+      if(i>=files.length){refreshNotes().then(function(){render();});return;}
+      var f=files[i++];
+      idbPut(f.name,f).then(function(){msg.textContent="importing "+i+"/"+files.length;next();},
+        function(){msg.textContent="failed on "+f.name;});
+    })();};
+  var pdfclr=document.getElementById("pdfclr");
+  if(pdfclr)pdfclr.onclick=function(){
+    if(confirm("Remove all imported PDFs from this device?"))idbClear().then(refreshNotes).then(function(){render();});};
+  var ghsave=document.getElementById("ghsave");
+  if(ghsave)ghsave.onclick=function(){
+    var v=document.getElementById("ghtok").value.trim(); if(!v)return;
+    S.gh=v;save();
+    document.getElementById("ghmsg").textContent="connecting";
+    gistPush().then(function(){render();},function(err){
+      S.gh="";save();alert("That token was refused: "+err.message);render();});};
+  var ghpush=document.getElementById("ghpush");
+  if(ghpush)ghpush.onclick=function(){
+    var m=document.getElementById("ghmsg");m.textContent="pushing";
+    gistPush().then(function(){render();},function(e){m.textContent=e.message;});};
+  var ghpull=document.getElementById("ghpull");
+  if(ghpull)ghpull.onclick=function(){
+    var m=document.getElementById("ghmsg");m.textContent="pulling";
+    gistPull().then(function(){render();},function(e){m.textContent=e.message;});};
+  var ghout=document.getElementById("ghout");
+  if(ghout)ghout.onclick=function(){
+    if(confirm("Disconnect? The gist stays where it is."))
+      {S.gh="";save();render();}};
+  document.getElementById("bkfile").onclick=downloadBackup;
+  document.getElementById("bkin").onchange=function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){var o=parseState(fr.result);
+      alert(o&&mergeState(o)?"Merged.":"That file is not a Tally backup.");render();};
+    fr.readAsText(f);};
+  document.getElementById("bkcopy").onclick=function(){
+    var ta=document.getElementById("bk"),msg=document.getElementById("bkmsg");
+    ta.select();ta.setSelectionRange(0,999999);
+    var done=false;
+    try{done=document.execCommand("copy");}catch(e){}
+    if(navigator.clipboard){navigator.clipboard.writeText(ta.value).then(function(){msg.textContent="copied";},function(){});}
+    msg.textContent=done?"copied":"select the text above and copy it by hand";};
+  document.getElementById("bkload").onclick=function(){
+    var v=document.getElementById("rst").value;
+    if(!v.trim())return;
+    var o=parseState(v);
+    alert(o&&mergeState(o)?"Merged.":"That code is not readable.");render();};
+  var mkadd=document.getElementById("mkadd");
+  if(mkadd)mkadd.onclick=function(){
+    var v=parseFloat(document.getElementById("mk").value);
+    if(!isNaN(v)&&v>=0&&v<=100){S.mocks=normMocks(S.mocks);S.mocks.push({v:Math.round(v),d:Date.now()});save();render();}};
+  var mkdel=document.getElementById("mkdel");
+  if(mkdel)mkdel.onclick=function(){S.mocks.pop();save();render();};
+  document.getElementById("rs").onclick=function(){
+    if(confirm("Clear everything?")){
+      S={qs:{},flags:{},topic:{},hours:[],done:0,lmDone:{},key:"",speakDone:0,sets:[],gram:{seen:0,right:0},tbox:{},mocks:[],gh:"",gistId:"",syncedAt:0};
+      sess=null;chat=[];save();render();}};
+}
+
+/* ================= BOOT ================= */
+var TABS=[["drill","Drill"],["plan","Readings"],["speak","Speak"],["english","English"],["log","Stats"]];
+document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button data-k="'+t[0]+'">'+t[1]+'</button>';}).join("");
+document.querySelectorAll("nav.tabs button").forEach(function(b){
+  b.onclick=function(){
+    if(sess&&!sess.done&&b.dataset.k!=="drill"&&!confirm("Leave the set? It stays open."))return;
+    tab=b.dataset.k;render();window.scrollTo(0,0);};});
+if("serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(function(){});
+render();
+refreshNotes().then(function(){render();},function(){});
+if(S.gh&&navigator.onLine)gistPull().then(function(){render();},function(){});
+</script>
