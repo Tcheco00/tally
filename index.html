@@ -134,7 +134,7 @@
   <div class="quote" id="qbar"></div>
   <div id="warn"></div>
   <div id="view"></div>
-  <p class="mono" style="margin:18px 0 6px">Offline. Everything stays on this phone.</p>
+  <p class="mono" style="margin:18px 0 6px">Offline. Everything stays on this device. Build 11.</p>
 </div>
 <nav class="tabs" id="tabs"></nav>
 <div id="modalHost"></div>
@@ -601,22 +601,51 @@ function noteHref(path){
   return NOTES[n] ? "./notes/"+encodeURIComponent(n) : lmHref(path);
 }
 function notesCount(){return Object.keys(NOTES).length;}
+function notesByTopic(){
+  var out={};
+  LMS.forEach(function(r){
+    var t=r[0], have=!!NOTES[r[4].split("/").pop()];
+    var e=out[t]||{n:0,have:0,missing:[]};
+    e.n++; if(have)e.have++; else e.missing.push(r[1]);
+    out[t]=e;});
+  return out;
+}
+function isPlanTopic(t){return ["FSA","Corporate Issuers","Fixed Income","Derivatives"].indexOf(t)>-1;}
 
 /* ---------- optional cloud sync through a private GitHub gist ---------- */
-function ghHeaders(){return {"Authorization":"Bearer "+S.gh,"Accept":"application/vnd.github+json","Content-Type":"application/json"};}
+function cleanTok(t){return String(t||"").replace(/\s+/g,"");}
+function ghHeaders(){return {"Authorization":"Bearer "+cleanTok(S.gh),"Accept":"application/vnd.github+json","Content-Type":"application/json"};}
+function ghError(status){
+  if(status===401)return "Token refused. It was never generated, was copied incomplete, or has been revoked. Make a new one.";
+  if(status===403)return "Token accepted but it lacks the gist scope. Generate a new one and tick gist.";
+  if(status===404)return "That gist no longer exists. Disconnect and connect again.";
+  return "GitHub returned HTTP "+status;
+}
+/* adopt an existing Tally gist instead of creating a second one */
+async function gistFind(){
+  var r=await fetch("https://api.github.com/gists?per_page=100",{headers:ghHeaders()});
+  if(!r.ok)throw new Error(ghError(r.status));
+  var list=await r.json();
+  for(var i=0;i<list.length;i++){
+    if(list[i].files&&list[i].files["tally-progress.json"])return list[i].id;
+  }
+  return null;
+}
 async function gistPush(){
   if(!S.gh)throw new Error("no token");
+  if(!S.gistId){var found=await gistFind(); if(found)S.gistId=found;}
   var body={description:"Tally CFA progress",public:false,
     files:{"tally-progress.json":{content:stateBlob()}}};
   var url="https://api.github.com/gists"+(S.gistId?"/"+S.gistId:"");
   var r=await fetch(url,{method:S.gistId?"PATCH":"POST",headers:ghHeaders(),body:JSON.stringify(body)});
-  if(!r.ok)throw new Error("HTTP "+r.status);
+  if(!r.ok)throw new Error(ghError(r.status));
   var j=await r.json(); S.gistId=j.id; S.syncedAt=Date.now(); save(); return j.id;
 }
 async function gistPull(){
-  if(!S.gh||!S.gistId)throw new Error("nothing to pull");
+  if(!S.gh)throw new Error("not connected");
+  if(!S.gistId){var found=await gistFind(); if(found)S.gistId=found; else throw new Error("no Tally gist found on this account yet");}
   var r=await fetch("https://api.github.com/gists/"+S.gistId,{headers:ghHeaders()});
-  if(!r.ok)throw new Error("HTTP "+r.status);
+  if(!r.ok)throw new Error(ghError(r.status));
   var j=await r.json(),f=j.files&&j.files["tally-progress.json"];
   if(!f)throw new Error("no progress file in that gist");
   var o=parseState(f.content); if(!o)throw new Error("unreadable");
@@ -658,6 +687,8 @@ function mergeState(o){
   S.gram={seen:Math.max((S.gram||{}).seen||0,(o.gram||{}).seen||0),
           right:Math.max((S.gram||{}).right||0,(o.gram||{}).right||0)};
   if(!S.key&&o.key)S.key=o.key;
+  if(!S.gh&&o.gh)S.gh=o.gh;
+  if(!S.gistId&&o.gistId)S.gistId=o.gistId;
   rebuildTopics();save();return true;
 }
 function lastMock(){var m=normMocks(S.mocks);return m.length?m[m.length-1].v:0;}
@@ -1327,14 +1358,24 @@ function viewLog(){
        :"Below 65%. Two to three more weeks of serious work before the next one.")+'</p>':'')
    +'</div>'
    +'<div class="sheet"><p class="eyebrow">Your study notes on this device</p>'
-   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Import the PDFs once. They are stored inside the app on this device only, never uploaded anywhere, and the links then open them straight from here, offline.</p>'
+   +'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Stored inside the app on this device only. Never uploaded, never sent to GitHub. Each device needs its own import.</p>'
    +'<div class="barw"><b style="width:'+Math.min(100,notesCount()/93*100)+'%;background:var(--green)"></b></div>'
-   +'<p class="mono" style="margin:0 0 9px">'+notesCount()+' of 93 modules imported</p>'
-   +'<div class="flexrow"><label class="btn sm" style="display:inline-block">Import PDFs'
-   +'<input type="file" id="pdfin" accept="application/pdf" multiple style="display:none"></label>'
-   +(notesCount()?'<button class="btn ghost sm" id="pdfclr">Remove them</button>':'')
-   +'<span class="mono" id="pdfmsg"></span></div>'
-   +'<p class="mono" style="margin:9px 0 0">Select all the PDFs from one topic folder at a time. Order does not matter.</p></div>'
+   +'<p class="mono" style="margin:0 0 10px">'+notesCount()+' of 93 modules on this device</p>'
+   +'<div class="flexrow"><label class="btn sm" style="display:inline-block">Import files'
+   +'<input type="file" id="pdfin" accept="application/pdf,.pdf" multiple style="display:none"></label>'
+   +'<label class="btn ghost sm" style="display:inline-block">Import a whole folder'
+   +'<input type="file" id="pdfdir" webkitdirectory directory multiple style="display:none"></label>'
+   +(notesCount()?'<button class="btn ghost sm" id="pdfclr">Remove all</button>':'')
+   +'</div><p class="mono" id="pdfmsg" style="margin:8px 0 0"></p>'
+   +'<div class="divider"><p class="eyebrow">By topic</p>'
+   +Object.keys(notesByTopic()).map(function(t){
+      var v=notesByTopic()[t],full=v.have===v.n;
+      return '<div class="row"><span class="lab"'+(isPlanTopic(t)?' style="color:var(--ink)"':' style="color:var(--ink2)"')+'>'
+       +esc(t)+(isPlanTopic(t)?' <span class="mono">plan</span>':'')+'</span>'
+       +'<span class="bar"><b style="width:'+pct(v.have,v.n)+'%;background:'+(full?"var(--green)":v.have?"var(--brass)":"var(--soft)")+'"></b></span>'
+       +'<span class="mono" style="width:44px;text-align:right">'+v.have+'/'+v.n+'</span></div>';}).join("")
+   +'<p class="mono" style="margin:9px 0 0">On a computer use Import a whole folder and pick the Study Notes folder in one go. '
+   +'On iPhone use Import files and select everything inside one topic folder at a time. Re-importing the same file changes nothing.</p></div></div>'
    +'<div class="sheet"><p class="eyebrow">Cloud sync &middot; optional, free</p>'
    +(S.gh
      ?'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Connected. Progress is pushed automatically after every set when you have a connection, and merged on pull.'
@@ -1344,7 +1385,7 @@ function viewLog(){
        +'<button class="btn ghost sm" id="ghout">Disconnect</button>'
        +'<span class="mono" id="ghmsg"></span></div>'
      :'<p style="font-size:14px;color:var(--ink2);margin:0 0 9px">Paste a GitHub token with the <b>gist</b> scope only. Your progress is stored in a private gist, free and unlimited. Nothing else is sent. Skip this and the file backup below does the same job by hand.</p>'
-       +'<input type="password" id="ghtok" placeholder="github_pat_..."><div class="flexrow" style="margin-top:8px">'
+       +'<input type="text" id="ghtok" placeholder="ghp_..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="font-family:var(--mono);font-size:13px">'+'<p class="mono" id="toklen" style="margin:6px 0 0">a classic token is 40 characters</p><div class="flexrow" style="margin-top:8px">'
        +'<button class="btn sm" id="ghsave">Connect</button><span class="mono" id="ghmsg"></span></div>')
    +'</div>'
    
@@ -1366,27 +1407,55 @@ function viewLog(){
    +'<button class="btn ghost" id="rs">Clear the record</button></div>';
   view.querySelectorAll("[data-h]").forEach(function(b){
     b.onclick=function(){S.hours.push({h:+b.dataset.h,d:Date.now()});save();render();};});
-  var pdfin=document.getElementById("pdfin");
-  if(pdfin)pdfin.onchange=function(e){
-    var files=Array.prototype.slice.call(e.target.files||[]),msg=document.getElementById("pdfmsg");
-    if(!files.length)return; var i=0;
-    msg.textContent="importing 0/"+files.length;
+  function runImport(e){
+    var all=Array.prototype.slice.call(e.target.files||[]);
+    var files=all.filter(function(f){return /\.pdf$/i.test(f.name);});
+    var msg=document.getElementById("pdfmsg");
+    if(!all.length)return;
+    if(!files.length){msg.textContent="no PDF in that selection";return;}
+    var known={}; LMS.forEach(function(r){known[r[4].split("/").pop()]=1;});
+    var match=files.filter(function(f){return known[f.name];});
+    var use=match.length?match:files;
+    var skipped=files.length-use.length, i=0, fail=0;
+    msg.textContent="importing 0/"+use.length;
     (function next(){
-      if(i>=files.length){refreshNotes().then(function(){render();});return;}
-      var f=files[i++];
-      idbPut(f.name,f).then(function(){msg.textContent="importing "+i+"/"+files.length;next();},
-        function(){msg.textContent="failed on "+f.name;});
-    })();};
+      if(i>=use.length){
+        refreshNotes().then(function(){
+          render();
+          var m=document.getElementById("pdfmsg");
+          if(m)m.textContent=use.length+" imported"+(skipped?", "+skipped+" ignored (not a Level 1 module)":"")+(fail?", "+fail+" failed":"");
+        });return;}
+      var f=use[i++];
+      idbPut(f.name,f).then(function(){
+        var m=document.getElementById("pdfmsg");if(m)m.textContent="importing "+i+"/"+use.length;next();},
+        function(){fail++;next();});
+    })();}
+  var pdfin=document.getElementById("pdfin");
+  if(pdfin)pdfin.onchange=runImport;
+  var pdfdir=document.getElementById("pdfdir");
+  if(pdfdir)pdfdir.onchange=runImport;
   var pdfclr=document.getElementById("pdfclr");
   if(pdfclr)pdfclr.onclick=function(){
     if(confirm("Remove all imported PDFs from this device?"))idbClear().then(refreshNotes).then(function(){render();});};
+  var ghtok=document.getElementById("ghtok");
+  if(ghtok)ghtok.oninput=function(){
+    var v=cleanTok(ghtok.value),el=document.getElementById("toklen");
+    if(!el)return;
+    var ok=(v.indexOf("ghp_")===0&&v.length===40)||(v.indexOf("github_pat_")===0&&v.length>50);
+    el.textContent=v.length+" characters"+(ok?", looks complete":", a classic token is 40");
+    el.style.color=ok?"var(--green)":"var(--ink2)";};
   var ghsave=document.getElementById("ghsave");
   if(ghsave)ghsave.onclick=function(){
-    var v=document.getElementById("ghtok").value.trim(); if(!v)return;
-    S.gh=v;save();
-    document.getElementById("ghmsg").textContent="connecting";
-    gistPush().then(function(){render();},function(err){
-      S.gh="";save();alert("That token was refused: "+err.message);render();});};
+    var v=cleanTok(document.getElementById("ghtok").value); if(!v)return;
+    if(v.indexOf("ghp_")!==0&&v.indexOf("github_pat_")!==0){
+      if(!confirm("That does not look like a GitHub token. Tokens start with ghp_ or github_pat_. Try anyway?"))return;}
+    S.gh=v;S.gistId="";save();
+    var m=document.getElementById("ghmsg");m.textContent="connecting";
+    gistFind().then(function(id){
+      if(id){S.gistId=id;save();return gistPull();}
+      return gistPush();
+    }).then(function(){render();},function(err){
+      S.gh="";S.gistId="";save();alert(err.message);render();});};
   var ghpush=document.getElementById("ghpush");
   if(ghpush)ghpush.onclick=function(){
     var m=document.getElementById("ghmsg");m.textContent="pushing";

@@ -2,7 +2,7 @@
    1. Caches the app so it opens with no connection.
    2. Serves ./notes/<filename> straight out of the local IndexedDB vault,
       so PDF links behave like normal same origin links on iOS. */
-const CACHE = "tally-v1";
+const CACHE = "tally-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
